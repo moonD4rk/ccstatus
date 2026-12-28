@@ -14,19 +14,9 @@ const (
 	configFileName = "settings.json"
 )
 
-// The flex modes: the right margin a main status line leaves, which is where
-// the line is cut and how far a flex-separator fills.
-const (
-	FlexFull             = "full"               // the terminal width minus 10
-	FlexFullMinus40      = "full-minus-40"      // the terminal width minus 40
-	FlexFullUntilCompact = "full-until-compact" // minus 10, then minus 40 from compactThreshold on
-	FlexExact            = "exact"              // the terminal width
-)
-
-// FlexModes returns the values the flexMode setting accepts.
-func FlexModes() []string {
-	return []string{FlexFull, FlexFullMinus40, FlexFullUntilCompact, FlexExact}
-}
+// MinMargin is the columns Claude Code's own spacing takes from the terminal
+// width, two on each side. It cuts a row that comes any closer with "…".
+const MinMargin = 4
 
 // Settings represents the ccstatus configuration.
 type Settings struct {
@@ -34,8 +24,7 @@ type Settings struct {
 	// file. ccstatus itself does not read it.
 	Schema                  string         `json:"$schema,omitempty"`
 	Lines                   [][]WidgetItem `json:"lines"`
-	FlexMode                string         `json:"flexMode"`
-	CompactThreshold        int            `json:"compactThreshold"`
+	Margin                  int            `json:"margin"` // columns each row stays short of the terminal width
 	ColorLevel              int            `json:"colorLevel"`
 	Hyperlinks              bool           `json:"hyperlinks"`
 	TerminalWidth           int            `json:"terminalWidth,omitempty"`
@@ -58,8 +47,7 @@ func DefaultSettings() Settings {
 	return Settings{
 		ColorLevel:       2,
 		Hyperlinks:       true,
-		FlexMode:         FlexFullUntilCompact,
-		CompactThreshold: 90,
+		Margin:           MinMargin,
 		DefaultSeparator: "|",
 		DefaultPadding:   " ",
 		Lines: [][]WidgetItem{

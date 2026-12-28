@@ -15,8 +15,7 @@ func TestDefaultSettings(t *testing.T) {
 
 	assert.Equal(t, 2, s.ColorLevel)
 	assert.True(t, s.Hyperlinks)
-	assert.Equal(t, "full-until-compact", s.FlexMode)
-	assert.Equal(t, 90, s.CompactThreshold)
+	assert.Equal(t, MinMargin, s.Margin)
 	assert.Equal(t, "|", s.DefaultSeparator)
 	assert.Equal(t, " ", s.DefaultPadding)
 	require.Len(t, s.Lines, 2)
@@ -97,7 +96,7 @@ func TestSaveAndLoad(t *testing.T) {
 
 	original := DefaultSettings()
 	original.ColorLevel = 3
-	original.FlexMode = "full"
+	original.Margin = 12
 
 	err := Save(&original)
 	require.NoError(t, err)
@@ -110,7 +109,7 @@ func TestSaveAndLoad(t *testing.T) {
 	loaded, err := Load()
 	require.NoError(t, err)
 	assert.Equal(t, 3, loaded.ColorLevel)
-	assert.Equal(t, "full", loaded.FlexMode)
+	assert.Equal(t, 12, loaded.Margin)
 }
 
 func TestLoadInvalidJSON(t *testing.T) {
@@ -133,17 +132,16 @@ func TestParseMergesDefaults(t *testing.T) {
 		def := DefaultSettings()
 		assert.Equal(t, def.ColorLevel, s.ColorLevel)
 		assert.Equal(t, def.DefaultPadding, s.DefaultPadding)
-		assert.Equal(t, def.FlexMode, s.FlexMode)
-		assert.Equal(t, def.CompactThreshold, s.CompactThreshold)
+		assert.Equal(t, def.Margin, s.Margin)
 		assert.Equal(t, [][]WidgetItem{{{Type: "model"}}}, s.Lines)
 	})
 
 	t.Run("explicit values win, including zero", func(t *testing.T) {
-		s, err := Parse([]byte(`{"colorLevel":0,"defaultPadding":"","compactThreshold":50,"hyperlinks":false}`))
+		s, err := Parse([]byte(`{"colorLevel":0,"defaultPadding":"","margin":0,"hyperlinks":false}`))
 		require.NoError(t, err)
 		assert.Equal(t, 0, s.ColorLevel)
 		assert.Empty(t, s.DefaultPadding)
-		assert.Equal(t, 50, s.CompactThreshold)
+		assert.Equal(t, 0, s.Margin)
 		assert.False(t, s.Hyperlinks)
 	})
 
@@ -298,11 +296,6 @@ func TestSaveKeepsExplicitEmpties(t *testing.T) {
 	loaded, err := Load()
 	require.NoError(t, err)
 	assert.Equal(t, s, loaded, "an explicit empty must not come back as the default")
-}
-
-func TestFlexModes(t *testing.T) {
-	assert.Equal(t, []string{"full", "full-minus-40", "full-until-compact", "exact"}, FlexModes())
-	assert.Contains(t, FlexModes(), DefaultSettings().FlexMode)
 }
 
 func TestWidgetItem_ThresholdFor(t *testing.T) {

@@ -10,14 +10,18 @@ import (
 	"github.com/moond4rk/ccstatus/internal/config"
 )
 
+const noLongerUsed = "no longer used: remove it"
+
 // Keys earlier versions read, with what to do about them, so validate explains
 // them rather than calling them unknown.
 var (
 	removedSettings = map[string]string{
-		"version": "no longer used: remove it",
+		"version":          noLongerUsed,
+		"flexMode":         `replaced by "margin": remove it to fill the width Claude Code leaves`,
+		"compactThreshold": noLongerUsed,
 	}
 	removedItemFields = map[string]string{
-		"id":       "no longer used: remove it",
+		"id":       noLongerUsed,
 		"metadata": `replaced by "display" and "barWidth" on the item itself`,
 	}
 )

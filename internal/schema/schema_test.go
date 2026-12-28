@@ -101,8 +101,8 @@ func TestTopLevelShape(t *testing.T) {
 	assert.Equal(t, false, doc["additionalProperties"])
 
 	props := at(t, doc, "properties")
-	assert.Equal(t, "full-until-compact", at(t, props, "flexMode")["default"])
-	assert.Equal(t, config.FlexModes(), stringsOf(t, at(t, props, "flexMode")["enum"]))
+	assert.InDelta(t, config.MinMargin, at(t, props, "margin")["default"], 0)
+	assert.InDelta(t, config.MinMargin, at(t, props, "margin")["minimum"], 0)
 	assert.InDelta(t, 2, at(t, props, "colorLevel")["default"], 0)
 	assert.Equal(t, true, at(t, props, "hyperlinks")["default"])
 	assert.NotContains(t, at(t, props, "terminalWidth"), "default", "0 means detect, not a default width")

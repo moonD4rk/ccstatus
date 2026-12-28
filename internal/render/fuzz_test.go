@@ -83,7 +83,7 @@ func FuzzRender(f *testing.F) {
 			return
 		}
 		settings := config.DefaultSettings()
-		settings.FlexMode = config.FlexExact
+		settings.Margin = 0
 		settings.ColorLevel = int(layout >> 60 & 3)
 		settings.InheritSeparatorColors = layout>>62&1 != 0
 		check := func(row string) {

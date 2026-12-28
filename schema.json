@@ -138,7 +138,7 @@
                 "Lines Claude added and removed this session. Default color: green.",
                 "Session name from --name or /rename, or the AI-generated title. Default color: white.",
                 "Claude apps gateway spend against its limit. Default color: yellow. Default prefix: \"Spend: \".",
-                "Line width in columns: the terminal width minus the flexMode margin. Default color: white.",
+                "Line width in columns: the terminal width minus the margin setting. Default color: white.",
                 "Extended thinking indicator. Default color: magenta. Default prefix: \"Think: \".",
                 "Cached token count. Default color: white. Default prefix: \"Cached: \".",
                 "Input tokens currently in context (includes cache reads/writes). Default color: white. Default prefix: \"In: \".",
@@ -962,13 +962,6 @@
       ],
       "type": "integer"
     },
-    "compactThreshold": {
-      "default": 90,
-      "description": "The context percentage at which full-until-compact switches to the 40-column margin.",
-      "maximum": 100,
-      "minimum": 0,
-      "type": "integer"
-    },
     "defaultPadding": {
       "default": " ",
       "description": "Inserted between adjacent widgets, separators included, except after an item with merge.",
@@ -977,23 +970,6 @@
     "defaultSeparator": {
       "default": "|",
       "description": "The text a separator shows unless it sets character.",
-      "type": "string"
-    },
-    "flexMode": {
-      "default": "full-until-compact",
-      "description": "The right margin each row leaves: where the row is cut with \"...\" and how far a flex-separator fills.",
-      "enum": [
-        "full",
-        "full-minus-40",
-        "full-until-compact",
-        "exact"
-      ],
-      "enumDescriptions": [
-        "The terminal width minus 10 columns.",
-        "The terminal width minus 40 columns.",
-        "Minus 10 columns, then minus 40 once the context percentage reaches compactThreshold.",
-        "The terminal width, with no margin: for Claude Code's fullscreen rendering, where notifications get a row of their own."
-      ],
       "type": "string"
     },
     "globalBold": {
@@ -1020,6 +996,12 @@
         "type": "array"
       },
       "type": "array"
+    },
+    "margin": {
+      "default": 4,
+      "description": "Columns each row stays short of the terminal width: where it is cut with \"...\" and how far a flex-separator fills. The default is what Claude Code's own spacing takes; add twice the padding its statusLine setting has.",
+      "minimum": 4,
+      "type": "integer"
     },
     "overrideBackgroundColor": {
       "$ref": "#/definitions/color",
@@ -1049,7 +1031,7 @@
       "type": "array"
     },
     "terminalWidth": {
-      "description": "Override the detected terminal width; the flexMode margin still applies. 0 detects it.",
+      "description": "Override the detected terminal width; margin still applies. 0 detects it.",
       "minimum": 0,
       "type": "integer"
     }

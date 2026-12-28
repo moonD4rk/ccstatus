@@ -52,6 +52,51 @@ func TestInstallHideVimIndicatorHint(t *testing.T) {
 	}
 }
 
+func TestInstallMarginHint(t *testing.T) {
+	const claudeWithPadding = `{"statusLine": {"type": "command", "command": "ccstatus", "padding": 3}}`
+
+	tests := []struct {
+		name   string
+		args   []string
+		claude string // Claude Code's settings.json before the install
+		margin int
+		want   string
+	}{
+		{name: "no padding", margin: 4},
+		{
+			name: "padding the default margin does not cover", args: []string{"--padding", "2"}, margin: 4,
+			want: `Note: Claude Code adds 2 columns of padding on each side; set "margin" to 8 in `,
+		},
+		{name: "a margin that covers the padding", args: []string{"--padding", "2"}, margin: 8},
+		{
+			name: "padding set by hand before", claude: claudeWithPadding, margin: 8,
+			want: `Note: Claude Code adds 3 columns of padding on each side; set "margin" to 10 in `,
+		},
+		{name: "padding removed", args: []string{"--padding", "0"}, claude: claudeWithPadding, margin: 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("CLAUDE_CONFIG_DIR", dir)
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			if tt.claude != "" {
+				require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte(tt.claude), 0o600))
+			}
+			s := config.DefaultSettings()
+			s.Margin = tt.margin
+			require.NoError(t, config.Save(&s))
+
+			_, errOut, err := execRoot(t, "", append([]string{"install"}, tt.args...)...)
+			require.NoError(t, err)
+			if tt.want == "" {
+				assert.NotContains(t, errOut, "Note:")
+				return
+			}
+			assert.Contains(t, errOut, tt.want+config.Path())
+		})
+	}
+}
+
 func TestInstallWarnsWhenNotOnPath(t *testing.T) {
 	const warning = "Warning: ccstatus is not on PATH"
 
