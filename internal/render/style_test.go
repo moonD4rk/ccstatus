@@ -133,8 +133,6 @@ func TestRenderLineMerge(t *testing.T) {
 		}
 		flexCtx := ctx
 		flexCtx.TerminalWidth = 20
-		s := settings
-		s.FlexMode = config.FlexExact
-		assert.Equal(t, "Opus         2.1.302", RenderLine(items, &s, flexCtx))
+		assert.Equal(t, "Opus         2.1.302", RenderLine(items, &settings, flexCtx))
 	})
 }

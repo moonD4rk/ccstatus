@@ -12,7 +12,7 @@ import (
 )
 
 func TestRenderRow(t *testing.T) {
-	settings := config.Settings{ColorLevel: 0, DefaultPadding: " ", DefaultSeparator: "|", FlexMode: "full-until-compact"}
+	settings := config.Settings{ColorLevel: 0, DefaultPadding: " ", DefaultSeparator: "|", Margin: 10}
 	task := &status.Task{Name: "reviewer", Status: "running", Label: "Reading internal/auth/session.go"}
 	ctx := widget.RenderContext{Task: task}
 	items := []config.WidgetItem{
@@ -22,7 +22,7 @@ func TestRenderRow(t *testing.T) {
 		{Type: "task-label"},
 	}
 
-	t.Run("uses the full width, with no flex-mode margin", func(t *testing.T) {
+	t.Run("uses the full width, whatever the margin setting", func(t *testing.T) {
 		assert.Equal(t, "reviewer running | Reading internal/auth/session.go", RenderRow(items, &settings, ctx, 52))
 	})
 

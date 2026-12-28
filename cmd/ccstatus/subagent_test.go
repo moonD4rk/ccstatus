@@ -196,9 +196,9 @@ func TestPreviewCommand(t *testing.T) {
 	})
 
 	t.Run("width override truncates", func(t *testing.T) {
-		out, _, err := execRoot(t, "", "preview", "--width", "18")
+		out, _, err := execRoot(t, "", "preview", "--width", "12")
 		require.NoError(t, err)
-		assert.Equal(t, "Opus ...\n", plain(out), "18 columns minus the 10-column flex margin")
+		assert.Equal(t, "Opus ...\n", plain(out), "12 columns minus the 4-column margin")
 	})
 
 	t.Run("subagent rows", func(t *testing.T) {

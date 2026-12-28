@@ -76,21 +76,10 @@ var settingsFields = map[string]field{
 		description: "The rows of the status line. Each row is a list of widget items, rendered left to right.",
 		extra:       object{"items": object{"type": "array", "items": object{"$ref": "#/definitions/lineWidget"}}},
 	},
-	"flexMode": {
-		description: "The right margin each row leaves: where the row is cut with \"...\" and how far a flex-separator fills.",
-		extra: object{
-			"enum": config.FlexModes(),
-			"enumDescriptions": []string{
-				"The terminal width minus 10 columns.",
-				"The terminal width minus 40 columns.",
-				"Minus 10 columns, then minus 40 once the context percentage reaches compactThreshold.",
-				"The terminal width, with no margin: for Claude Code's fullscreen rendering, where notifications get a row of their own.",
-			},
-		},
-	},
-	"compactThreshold": {
-		description: "The context percentage at which full-until-compact switches to the 40-column margin.",
-		extra:       object{"minimum": 0, "maximum": 100}, //nolint:mnd // a percentage
+	"margin": {
+		description: "Columns each row stays short of the terminal width: where it is cut with \"...\" and how far a flex-separator " +
+			"fills. The default is what Claude Code's own spacing takes; add twice the padding its statusLine setting has.",
+		extra: object{"minimum": config.MinMargin},
 	},
 	"colorLevel": {
 		description: "0 disables color. 1 emits the 16 ANSI colors, 2 the 256-color palette, 3 true color; " +
@@ -99,7 +88,7 @@ var settingsFields = map[string]field{
 	},
 	"hyperlinks": {description: "Make the pr number and the repo name clickable OSC 8 links."},
 	"terminalWidth": {
-		description: "Override the detected terminal width; the flexMode margin still applies. 0 detects it.",
+		description: "Override the detected terminal width; margin still applies. 0 detects it.",
 		extra:       object{"minimum": 0},
 	},
 	"defaultSeparator":        {description: "The text a separator shows unless it sets character."},

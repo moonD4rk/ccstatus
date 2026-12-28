@@ -16,10 +16,7 @@ import (
 	"github.com/moond4rk/ccstatus/internal/widget"
 )
 
-const (
-	maxColorLevel       = 3
-	maxCompactThreshold = 100
-)
+const maxColorLevel = 3
 
 func newValidateCmd() *cobra.Command {
 	return &cobra.Command{
@@ -197,16 +194,12 @@ func thresholdProblems(loc string, item *config.WidgetItem) []string {
 func globalProblems(settings *config.Settings) []string {
 	problems := colorProblem("settings", "overrideForegroundColor", settings.OverrideForegroundColor)
 	problems = append(problems, colorProblem("settings", "overrideBackgroundColor", settings.OverrideBackgroundColor)...)
-	if modes := config.FlexModes(); !slices.Contains(modes, settings.FlexMode) {
-		problems = append(problems, fmt.Sprintf("settings: invalid flexMode %q (want one of %s)",
-			settings.FlexMode, strings.Join(modes, ", ")))
+	if settings.Margin < config.MinMargin {
+		problems = append(problems, fmt.Sprintf("settings: margin %d is below %d, the columns Claude Code's own spacing takes",
+			settings.Margin, config.MinMargin))
 	}
 	if settings.ColorLevel < 0 || settings.ColorLevel > maxColorLevel {
 		problems = append(problems, fmt.Sprintf("settings: colorLevel %d out of range 0-%d", settings.ColorLevel, maxColorLevel))
-	}
-	if settings.CompactThreshold < 0 || settings.CompactThreshold > maxCompactThreshold {
-		problems = append(problems, fmt.Sprintf("settings: compactThreshold %d out of range 0-%d",
-			settings.CompactThreshold, maxCompactThreshold))
 	}
 	if settings.TerminalWidth < 0 {
 		problems = append(problems, "settings: terminalWidth must not be negative")

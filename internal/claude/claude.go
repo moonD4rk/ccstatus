@@ -81,6 +81,7 @@ type InstallOptions struct {
 type InstallResult struct {
 	Path    string // the settings.json written
 	Command string // the statusLine command: Command, or the absolute path that was kept
+	Padding int    // the statusLine padding, which Claude Code adds on each side
 }
 
 // Install registers ccstatus as the statusLine command in Claude Code's
@@ -104,6 +105,7 @@ func Install(opts InstallOptions) (InstallResult, error) {
 	raw, had := doc.get(statusLineKey)
 	res.Command = binaryOf(raw)
 	sl := statusLineFor(decodeStatusLine(raw), res.Command, opts, !had || !runsCCStatus(raw))
+	res.Padding = sl.Padding
 	if err := doc.set(statusLineKey, sl); err != nil {
 		return res, err
 	}

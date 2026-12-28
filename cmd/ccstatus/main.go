@@ -207,12 +207,10 @@ func panicLine(r any, width int) string {
 	return errorLine(&settings, width, fmt.Sprintf("internal error: %v (please report it)", r))
 }
 
-// errorLine renders msg as a red status line row, truncated to the width the
-// configured flex mode leaves for the status line.
+// errorLine renders msg as a red status line row, truncated to the row width.
 func errorLine(settings *config.Settings, width int, msg string) string {
 	text := color.Apply("ccstatus: "+msg, "red", "", false, settings.ColorLevel)
-	maxWidth := render.CalculateFlexWidth(width, settings.FlexMode, settings.CompactThreshold, 0)
-	return render.PostProcess(render.Truncate(text, maxWidth))
+	return render.PostProcess(render.Truncate(text, render.RowWidth(width, settings.Margin)))
 }
 
 func writeLine(buf *strings.Builder, line string) {

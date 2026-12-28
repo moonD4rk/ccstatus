@@ -100,17 +100,15 @@ func TestValidate(t *testing.T) {
 	t.Run("out-of-range globals fail", func(t *testing.T) {
 		t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 		s := config.DefaultSettings()
-		s.FlexMode = "none"
+		s.Margin = 3
 		s.ColorLevel = 7
-		s.CompactThreshold = 150
 		s.TerminalWidth = -1
 		require.NoError(t, config.Save(&s))
 		_, errOut, err := execValidate(t)
 		require.Error(t, err)
 		assert.Equal(t, []string{
-			`settings: invalid flexMode "none" (want one of full, full-minus-40, full-until-compact, exact)`,
+			"settings: margin 3 is below 4, the columns Claude Code's own spacing takes",
 			"settings: colorLevel 7 out of range 0-3",
-			"settings: compactThreshold 150 out of range 0-100",
 			"settings: terminalWidth must not be negative",
 		}, problemLines(errOut))
 	})
@@ -256,6 +254,8 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
 	t.Run("unknown, removed, misspelled and repeated keys", func(t *testing.T) {
 		writeSettings(t, `{
   "version": 4,
+  "flexMode": "full-until-compact",
+  "compactThreshold": 90,
   "theme": "dark",
   "colorLevl": 2,
   "lines": [[
@@ -272,6 +272,8 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, []string{
 			`settings: unknown field "version" (no longer used: remove it)`,
+			`settings: unknown field "flexMode" (replaced by "margin": remove it to fill the width Claude Code leaves)`,
+			`settings: unknown field "compactThreshold" (no longer used: remove it)`,
 			`settings: unknown field "theme"`,
 			`settings: unknown field "colorLevl" (did you mean "colorLevel"?)`,
 			`line 1 widget 1 and 1 more: unknown field "id" (no longer used: remove it)`,
@@ -285,12 +287,12 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
 			`line 1 widget 4: field "color" is set twice`,
 			`subagentLine widget 1: unknown field "bolt" (did you mean "bold"?)`,
 		}, problemLines(errOut))
-		assert.EqualError(t, err, "13 problem(s) found in "+config.Path())
+		assert.EqualError(t, err, "15 problem(s) found in "+config.Path())
 	})
 
 	t.Run("every documented key is known", func(t *testing.T) {
 		writeSettings(t, `{
-  "colorLevel": 2, "hyperlinks": true, "flexMode": "exact", "compactThreshold": 80, "terminalWidth": 120,
+  "colorLevel": 2, "hyperlinks": true, "margin": 8, "terminalWidth": 120,
   "defaultSeparator": "|", "defaultPadding": " ", "inheritSeparatorColors": true,
   "overrideForegroundColor": "white", "overrideBackgroundColor": "black", "globalBold": false,
   "lines": [[

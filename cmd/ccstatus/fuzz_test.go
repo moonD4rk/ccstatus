@@ -13,7 +13,7 @@ func FuzzValidate(f *testing.F) {
 	f.Add([]byte(`{"version":4,"theme":"dark","lines":[[{"id":"1","type":"model","colr":"red","color":"a","color":"b"}]]}`))
 	f.Add([]byte(`{"lines":[[{"type":"context-percentage","thresholds":[{"gt":70},{"gte":90,"color":"#f00"}]}]],"subagentLine":[{"type":"git-branch"}]}`))
 	f.Add([]byte(`{"lines":[[{"type":"rate-limit-5h","display":"bars","barWidth":500,"rawValue":true,"character":"x"}]]}`))
-	f.Add([]byte(`{"Lines":[[{"TYPE":"custom-text"}]],"flexMode":"none","colorLevel":9}`))
+	f.Add([]byte(`{"Lines":[[{"TYPE":"custom-text"}]],"margin":-1,"colorLevel":9}`))
 	f.Add([]byte(`{"lines":null,"subagentLine":null}`))
 	f.Add([]byte(`[]`))
 

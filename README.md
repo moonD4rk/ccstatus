@@ -115,7 +115,7 @@ Optional flags:
 
 - `--subagent` — also render subagent rows in the agent panel (writes `subagentStatusLine` running `ccstatus subagent`; `--subagent=false` removes it). See [Subagent Rows](#subagent-rows).
 - `--refresh N` — re-run the status line every `N` seconds (writes `refreshInterval`). A fresh install uses `30` so time-based widgets (`session-clock`, `block-timer`, `prompt-cache`) and git widgets keep moving while Claude Code is idle; `--refresh 0` removes it so the status line runs only on Claude Code's events.
-- `--padding N` — extra horizontal spacing, in characters, that Claude Code adds to the status line (writes `padding`; a fresh install uses `0`).
+- `--padding N` — extra horizontal spacing, in characters, that Claude Code adds on each side of the status line (writes `padding`; a fresh install uses `0`). Claude Code does not count it in the width it reports, so raise the `margin` setting by twice as much; `install` prints a hint when it is too small.
 - `--hide-vim-indicator` — suppress Claude Code's built-in `-- INSERT --` line (writes `hideVimModeIndicator`; `--hide-vim-indicator=false` removes it). Set this if you use the `vim-mode` widget so the mode isn't shown twice; `install` prints a hint when no line has one.
 
 #### `ccstatus uninstall`
@@ -139,7 +139,7 @@ Reads `settings.json` strictly. Rendering skips what it does not understand, so 
 - missing or unknown widget types, invalid colors (threshold and override colors included), and widgets on the wrong kind of line (`task-*` widgets belong in `subagentLine`)
 - options that do nothing on their widget: `rawValue` without a raw mode, `display` values and `thresholds` the widget does not support, `barWidth` without a `bar` display, and `character`, `customText`, `commandPath`, `timeout` or `preserveColors` on another widget
 - a `custom-text` or `custom-command` without its text or command, and a threshold without `gte`
-- out-of-range values: an unknown `flexMode`, `colorLevel` outside 0–3, `compactThreshold` outside 0–100, `barWidth` outside 1–100, a negative `maxWidth`, `timeout` or `terminalWidth`, and a `subagentHideStatuses` entry that is not a documented task status
+- out-of-range values: a `margin` below 4, `colorLevel` outside 0–3, `barWidth` outside 1–100, a negative `maxWidth`, `timeout` or `terminalWidth`, and a `subagentHideStatuses` entry that is not a documented task status
 
 Exits non-zero when any problem is found, so it works as a CI gate. Without a settings file it says that the defaults are in use and exits zero.
 
@@ -157,7 +157,7 @@ Reads JSON from stdin (same as normal mode), saves it to a file, and renders the
 ccstatus preview [--input FILE] [--width N] [--subagent]
 ```
 
-Renders your current `settings.json` against the full sample payload from the official docs, with its timestamps moved to now and a sample branch and diff for the git widgets, so you can try a layout without starting Claude Code. `--input` renders a payload of your own (for example a `dump` capture); `--width N` renders as if the terminal were `N` columns wide (the flex-mode margin still applies); `--subagent` renders `subagentLine` for a sample task list, at the sample's `columns` unless `--width` is set.
+Renders your current `settings.json` against the full sample payload from the official docs, with its timestamps moved to now and a sample branch and diff for the git widgets, so you can try a layout without starting Claude Code. `--input` renders a payload of your own (for example a `dump` capture); `--width N` renders as if the terminal were `N` columns wide (the `margin` still applies); `--subagent` renders `subagentLine` for a sample task list, at the sample's `columns` unless `--width` is set.
 
 #### `ccstatus subagent`
 
@@ -220,7 +220,7 @@ Sonnet | Ctx: 12% | main | +4 | $0.05
 ~/dev/myproj | Session: 30m
 ```
 
-To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limits` for the per-window `rate-limit-5h` (`display`: `bar`/`reset`/`full`), or add `prompt-cache` / `cache-hit-rate`. Fields you leave out of `settings.json` keep their defaults. (If line 1 is getting truncated with `...`, see `terminalWidth` below.)
+To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limits` for the per-window `rate-limit-5h` (`display`: `bar`/`reset`/`full`), or add `prompt-cache` / `cache-hit-rate`. Fields you leave out of `settings.json` keep their defaults. (A row that does not fit the terminal is cut with `...`; see `margin` below.)
 
 ### Settings Reference
 
@@ -229,8 +229,7 @@ To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limi
   "$schema": "https://raw.githubusercontent.com/moonD4rk/ccstatus/main/schema.json",
   "colorLevel": 2,
   "hyperlinks": true,
-  "flexMode": "full-until-compact",
-  "compactThreshold": 90,
+  "margin": 4,
   "defaultSeparator": "|",
   "defaultPadding": " ",
   "inheritSeparatorColors": false,
@@ -260,9 +259,8 @@ To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limi
 | `$schema` | string | (set by `init`) | The JSON Schema editors use to complete and check the file; ccstatus does not read it |
 | `colorLevel` | int | `2` | `0` disables color; `1` emits the 16 ANSI colors, `2` the 256-color palette, `3` true color (see [Available Colors](#available-colors)) |
 | `hyperlinks` | bool | `true` | Make the `pr` number and the `repo` name clickable OSC 8 links. Set `false` if your terminal, tmux or SSH session prints the escape codes instead |
-| `flexMode` | string | `"full-until-compact"` | Right margin each main line leaves: where the line is cut with `...` and how far `flex-separator` fills (see [Flex Modes](#flex-modes)) |
-| `compactThreshold` | int | `90` | Context % (0–100) at which `full-until-compact` switches to the wider (−40 col) right margin |
-| `terminalWidth` | int | (auto) | Override the detected terminal width; the `flexMode` margin still applies. Leave unset/`0` to auto-detect: ccstatus reads the `COLUMNS` variable that Claude Code (v2.1.153+) sets for status line commands, then falls back to the attached terminal, then 80. |
+| `margin` | int | `4` | Columns each row stays short of the terminal width: where it is cut with `...` and how far a `flex-separator` fills. Claude Code's own spacing takes 4, and it cuts a row that comes closer; add twice the `padding` of its `statusLine` block if you set one |
+| `terminalWidth` | int | (auto) | Override the detected terminal width; the `margin` still applies. Leave unset/`0` to auto-detect: ccstatus reads the `COLUMNS` variable that Claude Code (v2.1.153+) sets for status line commands, then falls back to the attached terminal, then 80. |
 | `defaultSeparator` | string | `"\|"` | Text a `separator` item shows unless it sets `character` |
 | `defaultPadding` | string | `" "` | Inserted between adjacent widgets, separators included, except after an item with `merge` |
 | `inheritSeparatorColors` | bool | `false` | A separator without its own `color` takes the color of the widget before it |
@@ -294,15 +292,6 @@ To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limi
 
 Thresholds work on widgets that render a number: the context and remaining percentages, `cache-hit-rate`, the rate-limit widgets (`rate-limits` uses the highest of its limits), `spend-limit`, `prompt-cache` (minutes until cold, or the hit percentage in `hit` mode), `session-cost`, `context-length`, the token counts, `block-timer` (the percentage of the window that has run), and `task-tokens` / `task-context` in `subagentLine`. `ccstatus validate` flags thresholds on any other widget.
 
-### Flex Modes
-
-| Mode | Description |
-| --- | --- |
-| `full` | Terminal width - 10 characters |
-| `full-minus-40` | Terminal width - 40 characters |
-| `full-until-compact` | Terminal width - 10, switching to - 40 once context % >= `compactThreshold` (default) |
-| `exact` | Terminal width, with no margin: for Claude Code's fullscreen rendering, where notifications get a row of their own |
-
 ### Subagent Rows
 
 With `ccstatus install --subagent`, Claude Code runs `ccstatus subagent` for the agent panel below the prompt, and each subagent row renders `subagentLine` — one row of widget items, configured like a line in `lines`. When `subagentLine` is absent, this default applies:
@@ -328,7 +317,7 @@ reviewer running 1m23s | Sonnet 5.5 · high 45.2k 23% ▅▄▆▇██▇ | Re
 Explore completed | Haiku 5.5 · 16k 18.4k 9% | Find every caller of Session.Refresh
 ```
 
-Rows are sized to the width Claude Code reports, with no flex-mode margin. `subagentLine` takes the `task-*` widgets plus `separator`, `flex-separator` and `custom-text`; `ccstatus validate` flags anything else, and `task-*` widgets on the main lines. Try it with `ccstatus preview --subagent`.
+Rows are sized to the width Claude Code reports, with no margin. `subagentLine` takes the `task-*` widgets plus `separator`, `flex-separator` and `custom-text`; `ccstatus validate` flags anything else, and `task-*` widgets on the main lines. Try it with `ccstatus preview --subagent`.
 
 To keep the panel short, `subagentHideStatuses` hides the rows of tasks in the listed states. It takes `running`, `completed`, `failed` and `killed`, and hides nothing by default:
 
@@ -348,7 +337,15 @@ That URL follows the latest version. `ccstatus schema > schema.json` writes the 
 
 ### Upgrading Settings
 
-Settings written for v0.5 and earlier still render, without the options that changed. `ccstatus validate` names each one:
+Settings written for an earlier version still render, without the options that changed. `ccstatus validate` names each one.
+
+From v0.6:
+
+| Before | Now |
+| --- | --- |
+| `"flexMode"`, `"compactThreshold"` | Removed: delete them. A row fills all but the 4 columns Claude Code needs, at any context %; `margin` leaves more |
+
+From v0.5 or earlier, also:
 
 | Before | Now |
 | --- | --- |
@@ -419,7 +416,7 @@ The names are your terminal theme's own 16 colors, at every `colorLevel`. Hex an
 | `thinking` | JSON | Extended thinking indicator | magenta |
 | `fast-mode` | JSON | `Fast` while fast mode is on | yellow |
 | `exceeds-200k` | JSON | Warning at 200k tokens | red |
-| `terminal-width` | System | Line width: the terminal width minus the `flexMode` margin | white |
+| `terminal-width` | System | Line width: the terminal width minus the `margin` | white |
 | `custom-text` | - | User-defined static text | white |
 | `custom-command` | System | Shell command output | white |
 | `separator` | - | Visual separator; dropped at either end of a row, beside a `flex-separator` and after another separator | white |

@@ -416,31 +416,36 @@ func TestCleanSeparators(t *testing.T) {
 	}
 }
 
-func TestCalculateFlexWidth(t *testing.T) {
+func TestRowWidth(t *testing.T) {
 	tests := []struct {
-		name             string
-		detected         int
-		flexMode         string
-		compactThreshold int
-		contextPct       float64
-		want             int
+		name          string
+		terminalWidth int
+		margin        int
+		want          int
 	}{
-		{"full mode", 100, "full", 60, 0, 90},
-		{"full-minus-40 mode", 100, "full-minus-40", 60, 0, 60},
-		{"full-until-compact below threshold", 100, "full-until-compact", 60, 30, 90},
-		{"full-until-compact at threshold", 100, "full-until-compact", 60, 60, 60},
-		{"full-until-compact above threshold", 100, "full-until-compact", 60, 80, 60},
-		{"exact mode leaves no margin", 100, "exact", 60, 95, 100},
-		{"unknown mode returns detected", 100, "unknown", 60, 0, 100},
-		{"empty mode returns detected", 100, "", 60, 0, 100},
-		{"clamps to minimum when padding exceeds width", 30, "full-minus-40", 60, 0, minFlexWidth},
-		{"clamps small full width to minimum", 8, "full", 60, 0, minFlexWidth},
+		{"leaves the margin free", 100, 4, 96},
+		{"no margin", 100, 0, 100},
+		{"a terminal as wide as the margin still truncates", 4, 4, 1},
+		{"a terminal narrower than the margin still truncates", 3, 12, 1},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, CalculateFlexWidth(tt.detected, tt.flexMode, tt.compactThreshold, tt.contextPct))
+			assert.Equal(t, tt.want, RowWidth(tt.terminalWidth, tt.margin))
 		})
+	}
+}
+
+// TestRenderLineFillsTheMargin covers the context percentages at which the row
+// used to give up another 30 columns.
+func TestRenderLineFillsTheMargin(t *testing.T) {
+	settings := config.Settings{ColorLevel: 0, DefaultPadding: " ", Margin: config.MinMargin}
+	flex := []config.WidgetItem{text("L"), {Type: "flex-separator"}, text("R")}
+	long := []config.WidgetItem{text(strings.Repeat("x", 120))}
+	for _, pct := range []float64{0, 50, 90, 100} {
+		ctx := contextAt(pct)
+		ctx.TerminalWidth = 100
+		assert.Equal(t, 96, color.VisibleWidth(RenderLine(flex, &settings, ctx)), "flex at %v%%", pct)
+		assert.Equal(t, strings.Repeat("x", 93)+"\x1b[0m...", RenderLine(long, &settings, ctx), "cut at %v%%", pct)
 	}
 }
 

@@ -22,5 +22,5 @@ func (w *TerminalWidthWidget) DefaultColor() string { return defaultDimColor }
 
 // Description returns what this widget shows.
 func (w *TerminalWidthWidget) Description() string {
-	return "Line width in columns: the terminal width minus the flexMode margin"
+	return "Line width in columns: the terminal width minus the margin setting"
 }

@@ -9,17 +9,9 @@ import (
 	"github.com/moond4rk/ccstatus/internal/widget"
 )
 
-const (
-	// flexFullPadding is the padding subtracted in "full" and "full-until-compact" flex modes.
-	flexFullPadding = 10
-	// flexCompactPadding is the padding subtracted in "full-minus-40" mode and compact state.
-	flexCompactPadding = 40
-	// minFlexWidth is the floor for the resolved width so truncation always runs.
-	minFlexWidth = 1
-	// maxRowWidth caps the width a row is laid out to, so a runaway terminalWidth,
-	// COLUMNS or --width cannot make flex padding allocate without bound.
-	maxRowWidth = 10_000
-)
+// maxRowWidth caps the width a row is laid out to, so a runaway terminalWidth,
+// COLUMNS or --width cannot make flex padding allocate without bound.
+const maxRowWidth = 10_000
 
 // segment holds a rendered widget's text and metadata for the pipeline. value is
 // the widget's number when the item has thresholds and the widget exposes one.
@@ -31,21 +23,17 @@ type segment struct {
 	hasValue bool
 }
 
-// RenderLine renders a single line of widgets into an ANSI-colored string.
+// RenderLine renders a single line of widgets into an ANSI-colored string, as
+// wide as the terminal width in ctx and the margin setting allow.
 func RenderLine(items []config.WidgetItem, settings *config.Settings, ctx widget.RenderContext) string {
-	// Apply flex mode width adjustment to match Claude Code's actual display area.
-	if ctx.TerminalWidth > 0 && settings != nil {
-		contextPct := 0.0
-		if ctx.Data != nil && ctx.Data.ContextWindow != nil && ctx.Data.ContextWindow.UsedPercentage != nil {
-			contextPct = *ctx.Data.ContextWindow.UsedPercentage
-		}
-		ctx.TerminalWidth = CalculateFlexWidth(ctx.TerminalWidth, settings.FlexMode, settings.CompactThreshold, contextPct)
+	if ctx.TerminalWidth > 0 {
+		ctx.TerminalWidth = RowWidth(ctx.TerminalWidth, settings.Margin)
 	}
 	return renderRow(items, settings, ctx)
 }
 
-// RenderRow renders items at exactly width columns, without the flex-mode
-// margin, for rows whose usable width is already known, such as the subagent
+// RenderRow renders items at exactly width columns, without the margin
+// setting, for rows whose usable width is already known, such as the subagent
 // rows Claude Code sizes with its "columns" field. A width of 0 disables
 // truncation and flex expansion.
 func RenderRow(items []config.WidgetItem, settings *config.Settings, ctx widget.RenderContext, width int) string {
@@ -85,28 +73,10 @@ func PostProcess(line string) string {
 	return line
 }
 
-// CalculateFlexWidth resolves the available terminal width based on flex mode.
-// The result is clamped to a positive minimum: a non-positive width would make
-// RenderLine skip truncation entirely (its guard is width > 0), letting the line
-// overflow — strictly worse than a narrow-but-bounded width. config.FlexExact,
-// like a mode it does not know, leaves the width as detected.
-func CalculateFlexWidth(detected int, flexMode string, compactThreshold int, contextPct float64) int {
-	var width int
-	switch flexMode {
-	case config.FlexFull:
-		width = detected - flexFullPadding
-	case config.FlexFullMinus40:
-		width = detected - flexCompactPadding
-	case config.FlexFullUntilCompact:
-		if contextPct >= float64(compactThreshold) {
-			width = detected - flexCompactPadding
-		} else {
-			width = detected - flexFullPadding
-		}
-	default:
-		return detected
-	}
-	return max(width, minFlexWidth)
+// RowWidth returns the columns a status line row may fill in a terminal of the
+// given width. It is never below 1: a width of 0 turns truncation off.
+func RowWidth(terminalWidth, margin int) int {
+	return max(terminalWidth-margin, 1)
 }
 
 // joinWithFlex joins colored segments, expanding every flex separator. With N

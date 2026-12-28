@@ -76,7 +76,20 @@ func runInstall(cmd *cobra.Command, _ []string) error {
 		fmt.Fprintf(stderr, "Note: Claude Code no longer shows the vim mode; add a vim-mode widget to a line in %s to show it\n",
 			config.Path())
 	}
+	hintMargin(stderr, res.Padding)
 	return nil
+}
+
+// hintMargin names the margin that makes room for the statusLine padding, when
+// the settings leave less: COLUMNS does not account for it.
+func hintMargin(stderr io.Writer, padding int) {
+	settings, _ := config.Load()
+	margin := config.MinMargin + 2*padding
+	if padding <= 0 || settings.Margin >= margin {
+		return
+	}
+	fmt.Fprintf(stderr, "Note: Claude Code adds %d columns of padding on each side; set \"margin\" to %d in %s so it does not cut long rows\n",
+		padding, margin, config.Path())
 }
 
 // warnIfNotOnPath warns when the bare command install wrote cannot be found

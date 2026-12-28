@@ -1,6 +1,6 @@
 module github.com/moond4rk/ccstatus
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/clipperhouse/uax29/v2 v2.7.0
