@@ -65,7 +65,7 @@ func runInstall(cmd *cobra.Command, _ []string) error {
 	stderr := cmd.ErrOrStderr()
 	fmt.Fprintf(stderr, "ccstatus installed successfully: %s\n", res.Path)
 	if res.RemovedSubagent {
-		fmt.Fprintln(stderr, "Removed the subagentStatusLine block, which Claude Code has deprecated. "+
+		fmt.Fprintln(stderr, "Removed the subagentStatusLine block, which Claude Code has deprecated.\n"+
 			"For subagent rows, install the ccstatus-agents mod:\n"+
 			"  claude plugin install ccstatus-agents --marketplace moonD4rk/ccstatus")
 	}
