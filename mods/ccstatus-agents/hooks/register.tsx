@@ -8,6 +8,7 @@ const STATUS_COLOR: Partial<Record<AgentInfo['status'], Color>> = {
   failed: 'error',
 }
 const BLOCKS = '▁▂▃▄▅▆▇█'
+const GROWTH_WIDTH = 10
 
 export const register: Register = on => {
   let tick: Timer | undefined
@@ -59,7 +60,7 @@ function rowGroups(agent: AgentInfo, now: number): Part[][] {
       { text: model.filter(Boolean).join(' · '), color: 'suggestion' },
       { text: agent.tokenCount > 0 ? tokens(agent.tokenCount) : '' },
       { text: contextShare(agent), isDim: true },
-      { text: isRunning ? sparkline(agent.tokenSamples) : '', color: 'suggestion' },
+      { text: isRunning && agent.tokenCount > 0 ? growth(agent.tokenSamples) : '', color: 'suggestion' },
       { text: cost(agent.cost?.usd ?? 0) },
     ],
     [{ text: agent.label.replace(/\s+/g, ' ').trim() }],
@@ -90,10 +91,13 @@ function contextShare({ tokenCount, contextWindowSize }: AgentInfo): string {
   return tokenCount > 0 && contextWindowSize ? `${Math.round((tokenCount / contextWindowSize) * 100)}%` : ''
 }
 
-function sparkline(samples: readonly number[]): string {
-  const growth = samples.slice(1).map((count, i) => Math.max(count - (samples[i] ?? count), 0))
-  const top = Math.max(...growth, 1)
-  return growth.map(step => BLOCKS.charAt(Math.ceil((step / top) * (BLOCKS.length - 1)))).join('')
+function growth(samples: readonly number[]): string {
+  // The step up from 0 is the context an agent starts with. It would dwarf what the agent adds.
+  const counts = samples.filter(count => count > 0)
+  const steps = counts.map((count, i) => Math.max(count - (counts[i - 1] ?? count), 0)).slice(-GROWTH_WIDTH)
+  const top = Math.max(...steps, 1)
+  const bars = steps.map(step => BLOCKS.charAt(Math.ceil((step / top) * (BLOCKS.length - 1))))
+  return bars.join('').padStart(GROWTH_WIDTH, BLOCKS.charAt(0))
 }
 
 function cost(usd: number): string {

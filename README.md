@@ -389,7 +389,7 @@ The names are your terminal theme's own 16 colors, at every `colorLevel`. Hex an
 `ccstatus-agents` is a [mod](https://code.claude.com/docs/en/plugins/mods/overview), a kind of Claude Code plugin. It draws the rows of the agent panel:
 
 ```
-reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▇▁▆█ ~$0.12 | Reading internal/auth/session.go
+reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▁▁▁▁▁▁▇▁▆█ ~$0.12 | Reading internal/auth/session.go
 ```
 
 It is installed on its own, from this repository. Neither it nor the `ccstatus` binary needs the other. In a Claude Code session:

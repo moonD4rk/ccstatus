@@ -16,7 +16,7 @@ const RUNNING: AgentInfo = {
   effort: 'high',
   contextWindowSize: 1_000_000,
   tokenCount: 45_200,
-  tokenSamples: [9000, 21_000, 21_000, 30_000, 45_200],
+  tokenSamples: [0, 9000, 21_000, 21_000, 30_000, 45_200],
   cost: { usd: 0.1249 },
   hasRow: true,
 }
@@ -32,7 +32,7 @@ test('a running agent shows every column on every surface', async ($, on) => {
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...ROW, surface, props: props() })
     expect((await ui.find({ type: 'Text' }))?.text).toBe(
-      'reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▇▁▆█ ~$0.12 | Reading internal/auth/session.go',
+      'reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▁▁▁▁▁▁▇▁▆█ ~$0.12 | Reading internal/auth/session.go',
     )
     await ui.unmount()
   }
@@ -52,7 +52,11 @@ test('what is not known yet, or no longer moves, is left out', async ($, on) => 
     ],
     [
       { tokenSamples: [45_200], cost: { usd: 0.004 } },
-      'reviewer running 1h2m | Sonnet 5.5 · high 45.2k 5% <$0.01 | Reading internal/auth/session.go',
+      'reviewer running 1h2m | Sonnet 5.5 · high 45.2k 5% ▁▁▁▁▁▁▁▁▁▁ <$0.01 | Reading internal/auth/session.go',
+    ],
+    [
+      { tokenSamples: Array.from({ length: 16 }, (_, i) => i * 3000), effort: undefined, cost: undefined, label: '' },
+      'reviewer running 1h2m | Sonnet 5.5 45.2k 5% ██████████',
     ],
     [
       { status: 'idle', effort: undefined, tokenCount: 1_250_000, cost: { usd: 0 }, label: '' },

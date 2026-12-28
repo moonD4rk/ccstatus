@@ -3,7 +3,7 @@
 A [mod](https://code.claude.com/docs/en/plugins/mods/overview) for Claude Code that redraws the subagent rows of the agent panel with what Claude Code's own rows leave out: the state, model, effort, context share, token growth and cost of each agent.
 
 ```
-reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▇▁▆█ ~$0.12 | Reading internal/auth/session.go
+reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▁▁▁▁▁▁▇▁▆█ ~$0.12 | Reading internal/auth/session.go
 ```
 
 ## Install
@@ -32,7 +32,7 @@ claude plugin install ccstatus-agents --marketplace moonD4rk/ccstatus
 | Model and effort | `Sonnet 5.5 · high` | The effort is left out when the agent takes the session's |
 | Tokens | `45.2k` | The input of its latest request and all of its output |
 | Context | `5%` | Those tokens as a share of the model's context window. Claude Code compacts an agent before the window is full: by default at about 367K tokens on a 1M model, which is 37% |
-| Growth | `▇▁▆█` | The tokens added between readings about five seconds apart, shown while the agent runs |
+| Growth | `▁▁▁▁▁▁▇▁▆█` | The tokens added in each of the last ten readings, about five seconds apart, shown while the agent runs. The context it starts with does not count |
 | Cost | `~$0.12` | An estimate at API prices, as `/cost` makes, or `<$0.01`. A subscription does not charge it |
 | Task | `Reading internal/auth/session.go` | The latest progress summary, else the task's description, cut at the edge of the panel |
 
