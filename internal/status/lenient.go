@@ -11,8 +11,6 @@ import (
 	"strings"
 )
 
-var unmarshalerType = reflect.TypeFor[json.Unmarshaler]()
-
 // parseLenient decodes the JSON object in data into the struct pointed to by v,
 // strictly when possible and otherwise through decodeLenient. Input that is not
 // a JSON object (or null) is an error.
@@ -47,7 +45,7 @@ func decodeLenient(raw json.RawMessage, v reflect.Value, path string) []string {
 			v.Set(elem)
 		}
 		return dropped
-	case v.Kind() == reflect.Struct && !reflect.PointerTo(v.Type()).Implements(unmarshalerType):
+	case v.Kind() == reflect.Struct:
 		return decodeFields(raw, v, path)
 	case v.Kind() == reflect.Slice:
 		return decodeElements(raw, v, path)

@@ -83,35 +83,31 @@ func TestInstallFollowsSymlinkAndKeepsMode(t *testing.T) {
 	assert.Empty(t, leftovers, "no temp files left behind")
 }
 
-func TestInstallSubagent(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", dir)
+func TestInstallRemovesOurSubagentBlock(t *testing.T) {
+	tests := []struct {
+		name    string
+		command string
+		want    bool
+	}{
+		{"by name", "ccstatus subagent", true},
+		{"by path, capturing", "/opt/homebrew/bin/ccstatus dump --subagent", true},
+		{"another tool's block stays", "~/bin/rows.sh", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("CLAUDE_CONFIG_DIR", dir)
+			path := writeSettingsFile(t, dir, `{"subagentStatusLine": {"type": "command", "command": "`+tt.command+`"}, "theme": "dark"}`)
 
-	res, err := Install(InstallOptions{Subagent: ptr(true)})
-	require.NoError(t, err)
-	data, err := os.ReadFile(res.Path)
-	require.NoError(t, err)
-	assert.Contains(t, string(data), `"subagentStatusLine": {
-    "type": "command",
-    "command": "ccstatus subagent"
-  }`)
-
-	_, err = Install(InstallOptions{Subagent: ptr(false)})
-	require.NoError(t, err)
-	data, err = os.ReadFile(res.Path)
-	require.NoError(t, err)
-	assert.NotContains(t, string(data), "subagentStatusLine")
-
-	t.Run("false leaves another tool's subagent line alone", func(t *testing.T) {
-		dir := t.TempDir()
-		t.Setenv("CLAUDE_CONFIG_DIR", dir)
-		path := writeSettingsFile(t, dir, `{"subagentStatusLine": {"type": "command", "command": "~/bin/rows.sh"}}`)
-		_, err := Install(InstallOptions{Subagent: ptr(false)})
-		require.NoError(t, err)
-		data, err := os.ReadFile(path)
-		require.NoError(t, err)
-		assert.Contains(t, string(data), "~/bin/rows.sh")
-	})
+			res, err := Install(InstallOptions{})
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, res.RemovedSubagent)
+			data, err := os.ReadFile(path)
+			require.NoError(t, err)
+			assert.Equal(t, !tt.want, strings.Contains(string(data), tt.command))
+			assert.Contains(t, string(data), `"theme": "dark"`)
+		})
+	}
 }
 
 func TestInstallReplacingAnotherToolIsFresh(t *testing.T) {

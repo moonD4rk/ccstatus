@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +29,25 @@ func runRoot(t *testing.T, stdin string) (string, error) {
 	err := cmd.Execute()
 	normalized := strings.ReplaceAll(color.StripANSI(out.String()), " ", " ")
 	return normalized, err
+}
+
+// execRoot runs the root command with args and stdin, returning stdout and
+// stderr.
+func execRoot(t *testing.T, stdin string, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	cmd := newRootCmd()
+	cmd.SetArgs(args)
+	cmd.SetIn(strings.NewReader(stdin))
+	var o, e bytes.Buffer
+	cmd.SetOut(&o)
+	cmd.SetErr(&e)
+	err = cmd.Execute()
+	return o.String(), e.String(), err
+}
+
+// plain strips ANSI codes and restores the non-breaking spaces PostProcess adds.
+func plain(s string) string {
+	return strings.ReplaceAll(color.StripANSI(s), "\u00A0", " ")
 }
 
 // writeDeterministicConfig points XDG_CONFIG_HOME at a temp dir holding a config
@@ -112,13 +132,38 @@ func TestDumpWritesPayloadAndRenders(t *testing.T) {
 	assert.JSONEq(t, `{"model":{"id":"m","display_name":"Opus"}}`, string(dumped))
 }
 
+func TestDumpAppend(t *testing.T) {
+	writeDeterministicConfig(t)
+	t.Setenv("COLUMNS", "132")
+	path := filepath.Join(t.TempDir(), "capture.jsonl")
+
+	for _, in := range []string{`{"model":{"display_name":"Opus"}}`, "not json"} {
+		_, _, err := execRoot(t, in, "dump", "--append", "-o", path)
+		require.NoError(t, err)
+	}
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	require.Len(t, lines, 2)
+
+	var first, second dumpRecord
+	require.NoError(t, json.Unmarshal([]byte(lines[0]), &first))
+	require.NoError(t, json.Unmarshal([]byte(lines[1]), &second))
+	assert.NotEmpty(t, first.TS)
+	require.NotNil(t, first.Columns)
+	assert.Equal(t, 132, *first.Columns)
+	assert.JSONEq(t, `{"model":{"display_name":"Opus"}}`, string(first.Input))
+	assert.JSONEq(t, `"not json"`, string(second.Input), "invalid input is kept as a string")
+}
+
 func TestRootCommandRegistersSubcommands(t *testing.T) {
 	cmd := newRootCmd()
 	got := map[string]bool{}
 	for _, c := range cmd.Commands() {
 		got[c.Name()] = true
 	}
-	for _, want := range []string{"init", "validate", "install", "uninstall", "dump", "widgets", "subagent", "preview", "schema"} {
+	for _, want := range []string{"init", "validate", "install", "uninstall", "dump", "widgets", "preview", "schema"} {
 		assert.Truef(t, got[want], "subcommand %q should be registered", want)
 	}
 }

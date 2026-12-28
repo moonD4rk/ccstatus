@@ -60,24 +60,17 @@ func fuzzItems(types []string, layout uint64, text string) []config.WidgetItem {
 // row never exceeds the width it was given.
 func FuzzRender(f *testing.F) {
 	now := time.Unix(1_800_000_000, 0)
-	f.Add(sample.StatusLine(now), sample.Subagent(now), uint64(0), 120, "· ")
-	f.Add(sample.StatusLine(now), sample.Subagent(now), ^uint64(0), 37, "\u26a0\ufe0f \U0001F468\u200d\U0001F469\u200d\U0001F467 中文")
+	f.Add(sample.StatusLine(now), uint64(0), 120, "· ")
+	f.Add(sample.StatusLine(now), ^uint64(0), 37, "\u26a0\ufe0f \U0001F468\u200d\U0001F469\u200d\U0001F467 中文")
 	f.Add([]byte(`{"model":{"id":"claude-opus-5-6"},"context_window":{"used_percentage":150,"total_input_tokens":-7,"context_window_size":999999}}`),
-		[]byte(`{"columns":20,"tasks":[{"id":"a","status":"running","startTime":-5,"tokenSamples":[9,1,1e9],"model":"claude-"}]}`),
 		uint64(0x5555_5555_5555_5555), 1, "\x1b]8;;https://example.com\x07link\x1b]8;;\x07")
 	f.Add([]byte(`{"rate_limits":{"five_hour":{"used_percentage":-3,"resets_at":1},"seven_day":{"used_percentage":99,"resets_at":1800500000},"spend_limit":{"used_percentage":1e300}},"cost":{"total_duration_ms":-1}}`),
-		[]byte(`{"tasks":[{"id":"b","contextWindowSize":0,"tokenCount":-1,"effort":0}]}`), uint64(1)<<40, 0, "")
+		uint64(1)<<40, 0, "")
 
-	mainTypes := slices.DeleteFunc(widget.Types(), func(t string) bool {
-		return t == widget.TypeCustomCommand || widget.IsTaskWidget(t)
-	})
-	slices.Sort(mainTypes)
-	taskTypes := slices.DeleteFunc(widget.Types(), func(t string) bool {
-		return !widget.IsTaskWidget(t) && !widget.IsSharedWidget(t)
-	})
-	slices.Sort(taskTypes)
+	types := slices.DeleteFunc(widget.Types(), func(t string) bool { return t == widget.TypeCustomCommand })
+	slices.Sort(types)
 
-	f.Fuzz(func(t *testing.T, payload, tasks []byte, layout uint64, width int, text string) {
+	f.Fuzz(func(t *testing.T, payload []byte, layout uint64, width int, text string) {
 		if width < 0 || width > 400 || len(text) > 200 {
 			return
 		}
@@ -85,25 +78,18 @@ func FuzzRender(f *testing.F) {
 		settings.Margin = 0
 		settings.ColorLevel = int(layout >> 60 & 3)
 		settings.InheritSeparatorColors = layout>>62&1 != 0
-		check := func(row string) {
-			if width > 0 && color.VisibleWidth(row) > width {
-				t.Fatalf("row is %d columns wide, over %d: %q", color.VisibleWidth(row), width, row)
-			}
-			PostProcess(row)
-		}
 
-		if session, _, err := status.Parse(payload); err == nil {
-			ctx := widget.RenderContext{
-				Data: session, TerminalWidth: width, Now: now,
-				Git: widget.NewGitCacheWithProvider(fuzzGit{branch: text}), RawInput: payload,
-			}
-			check(RenderLine(fuzzItems(mainTypes, layout, text), &settings, ctx))
+		session, _, err := status.Parse(payload)
+		if err != nil {
+			return
 		}
-		if rows, _, err := status.ParseSubagent(tasks); err == nil {
-			for i := range rows.Tasks {
-				ctx := widget.RenderContext{Task: &rows.Tasks[i], Now: now}
-				check(RenderRow(fuzzItems(taskTypes, layout, text), &settings, ctx, width))
-			}
+		row := RenderLine(fuzzItems(types, layout, text), &settings, widget.RenderContext{
+			Data: session, TerminalWidth: width, Now: now,
+			Git: widget.NewGitCacheWithProvider(fuzzGit{branch: text}), RawInput: payload,
+		})
+		if width > 0 && color.VisibleWidth(row) > width {
+			t.Fatalf("row is %d columns wide, over %d: %q", color.VisibleWidth(row), width, row)
 		}
+		PostProcess(row)
 	})
 }

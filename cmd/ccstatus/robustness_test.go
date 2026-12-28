@@ -43,19 +43,6 @@ func TestRenderStatusLineSurvivesPanic(t *testing.T) {
 	assert.Contains(t, stderr.String(), "renderStatusLine", "the stack is logged for claude --debug")
 }
 
-func TestSubagentRowsSurvivePanic(t *testing.T) {
-	writeSubagentConfig(t)
-	payload := `{"columns":80,"tasks":[{"id":"t1","name":"a","status":"running","tokenCount":"many"}]}`
-
-	var stdout bytes.Buffer
-	stderr := &panicOnce{}
-	require.NotPanics(t, func() {
-		writeSubagentRows(&stdout, stderr, []byte(payload), nil)
-	})
-	assert.Empty(t, stdout.String(), "no rows, so Claude Code keeps its own")
-	assert.Contains(t, stderr.String(), "ccstatus: panic: boom")
-}
-
 func TestInitReportsThroughTheCommand(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	stdout, stderr, err := execRoot(t, "", "init")

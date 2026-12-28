@@ -1,6 +1,6 @@
 # RFC 008: Row Width, Context Semantics and Subagent Removal
 
-- Status: In progress
+- Status: Completed
 - Author: @moond4rk
 - Date: 2026-12-28
 

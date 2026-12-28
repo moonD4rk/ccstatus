@@ -24,25 +24,12 @@ type segment struct {
 }
 
 // RenderLine renders a single line of widgets into an ANSI-colored string, as
-// wide as the terminal width in ctx and the margin setting allow.
+// wide as the terminal width in ctx and the margin setting allow. A terminal
+// width of 0 disables truncation and flex expansion.
 func RenderLine(items []config.WidgetItem, settings *config.Settings, ctx widget.RenderContext) string {
 	if ctx.TerminalWidth > 0 {
 		ctx.TerminalWidth = RowWidth(ctx.TerminalWidth, settings.Margin)
 	}
-	return renderRow(items, settings, ctx)
-}
-
-// RenderRow renders items at exactly width columns, without the margin
-// setting, for rows whose usable width is already known, such as the subagent
-// rows Claude Code sizes with its "columns" field. A width of 0 disables
-// truncation and flex expansion.
-func RenderRow(items []config.WidgetItem, settings *config.Settings, ctx widget.RenderContext, width int) string {
-	ctx.TerminalWidth = width
-	return renderRow(items, settings, ctx)
-}
-
-// renderRow renders items at ctx.TerminalWidth.
-func renderRow(items []config.WidgetItem, settings *config.Settings, ctx widget.RenderContext) string {
 	ctx.TerminalWidth = min(ctx.TerminalWidth, maxRowWidth)
 	segments := renderWidgets(items, ctx, settings)
 	segments = cleanSeparators(segments)

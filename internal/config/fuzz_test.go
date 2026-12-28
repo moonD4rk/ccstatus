@@ -16,7 +16,7 @@ func FuzzParse(f *testing.F) {
 	}
 	f.Add(defaults)
 	f.Add([]byte(`{"lines":[[{"type":"context-percentage","prefix":"","display":"bar","barWidth":20,"merge":true}]]}`))
-	f.Add([]byte(`{"lines":[],"subagentLine":[],"defaultPadding":"","defaultSeparator":"","colorLevel":0}`))
+	f.Add([]byte(`{"lines":[],"defaultPadding":"","defaultSeparator":"","colorLevel":0}`))
 	f.Add([]byte(`{"version":4,"lines":[[{"id":"1","type":"model","metadata":{"display":"bar"},"merge":"no-padding"}]]}`))
 	f.Add([]byte(`{"lines":[[{"type":"model","thresholds":[{"gte":1e308,"color":"#fff"},{"gte":-0.5}]}]]}`))
 	f.Add([]byte(`null`))

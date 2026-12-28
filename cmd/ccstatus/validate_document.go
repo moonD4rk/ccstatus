@@ -20,6 +20,9 @@ var (
 		"version":          noLongerUsed,
 		"flexMode":         `replaced by "margin": remove it to fill the width Claude Code leaves`,
 		"compactThreshold": noLongerUsed,
+
+		"subagentLine":         noLongerUsed,
+		"subagentHideStatuses": noLongerUsed,
 	}
 	removedItemFields = map[string]string{
 		"id":       noLongerUsed,
@@ -45,9 +48,6 @@ func documentProblems(data []byte) []string {
 		for j, item := range elements(line) {
 			d.item(fmt.Sprintf("line %d widget %d", i+1, j+1), item)
 		}
-	}
-	for j, item := range elements(fields["subagentLine"]) {
-		d.item(fmt.Sprintf("subagentLine widget %d", j+1), item)
 	}
 	for _, r := range d.removed {
 		if r.more > 0 {

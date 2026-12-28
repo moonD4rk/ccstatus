@@ -126,18 +126,6 @@ func TestValidate(t *testing.T) {
 		}, problemLines(errOut))
 	})
 
-	t.Run("subagentHideStatuses takes documented statuses only", func(t *testing.T) {
-		t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-		s := config.DefaultSettings()
-		s.SubagentHideStatuses = []string{"completed", "complete", "killed"}
-		require.NoError(t, config.Save(&s))
-		_, errOut, err := execValidate(t)
-		require.Error(t, err)
-		assert.Equal(t, []string{
-			`settings: unknown subagentHideStatuses entry "complete" (want one of running, completed, failed, killed)`,
-		}, problemLines(errOut))
-	})
-
 	t.Run("display modes are checked per widget", func(t *testing.T) {
 		saveConfigWithLines(t, [][]config.WidgetItem{{
 			{Type: "rate-limit-5h", Display: "bars"},
@@ -279,7 +267,8 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
   ]],
   "subagentLine": [
     {"id": "s1", "type": "task-name", "bolt": true}
-  ]
+  ],
+  "subagentHideStatuses": ["completed"]
 }`)
 		_, errOut, err := execValidate(t)
 		require.Error(t, err)
@@ -289,7 +278,9 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
 			`settings: unknown field "compactThreshold" (no longer used: remove it)`,
 			`settings: unknown field "theme"`,
 			`settings: unknown field "colorLevl" (did you mean "colorLevel"?)`,
-			`line 1 widget 1 and 1 more: unknown field "id" (no longer used: remove it)`,
+			`settings: unknown field "subagentLine" (no longer used: remove it)`,
+			`settings: unknown field "subagentHideStatuses" (no longer used: remove it)`,
+			`line 1 widget 1: unknown field "id" (no longer used: remove it)`,
 			`line 1 widget 1: unknown field "coler" (did you mean "color"?)`,
 			`line 1 widget 1: unknown field "tresholds" (did you mean "thresholds"?)`,
 			`line 1 widget 2: unknown field "metadata" (replaced by "display" and "barWidth" on the item itself)`,
@@ -298,9 +289,8 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
 			`line 1 widget 3 threshold 1: unknown field "coler" (did you mean "color"?)`,
 			`line 1 widget 3 threshold 1: missing "gte"`,
 			`line 1 widget 4: field "color" is set twice`,
-			`subagentLine widget 1: unknown field "bolt" (did you mean "bold"?)`,
 		}, problemLines(errOut))
-		assert.EqualError(t, err, "15 problem(s) found in "+config.Path())
+		assert.EqualError(t, err, "16 problem(s) found in "+config.Path())
 	})
 
 	t.Run("every documented key is known", func(t *testing.T) {
@@ -314,9 +304,7 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
     {"type": "rate-limit-5h", "display": "bar", "barWidth": 20, "thresholds": [{"gte": 80, "color": "red", "backgroundColor": "white", "bold": true}]},
     {"type": "custom-text", "customText": "hi"},
     {"type": "custom-command", "commandPath": "date", "timeout": 500, "preserveColors": true}
-  ]],
-  "subagentLine": [{"type": "task-name"}],
-  "subagentHideStatuses": ["completed"]
+  ]]
 }`)
 		out, errOut, err := execValidate(t)
 		require.NoError(t, err, errOut)

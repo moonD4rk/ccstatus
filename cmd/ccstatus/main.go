@@ -89,7 +89,6 @@ func newRootCmd() *cobra.Command {
 		newUninstallCmd(),
 		newDumpCmd(),
 		newWidgetsCmd(),
-		newSubagentCmd(),
 		newPreviewCmd(),
 		newSchemaCmd(),
 	)

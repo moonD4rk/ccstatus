@@ -13,7 +13,6 @@ import (
 
 	"github.com/moond4rk/ccstatus/internal/color"
 	"github.com/moond4rk/ccstatus/internal/config"
-	"github.com/moond4rk/ccstatus/internal/status"
 	"github.com/moond4rk/ccstatus/internal/widget"
 )
 
@@ -46,11 +45,10 @@ func Generate() ([]byte, error) {
 		"additionalProperties": false,
 		"properties":           properties(reflect.TypeFor[config.Settings](), settingsFields, defaults()),
 		"definitions": object{
-			"color":          colorSchema(),
-			"threshold":      structSchema(reflect.TypeFor[config.Threshold](), thresholdFields, "gte"),
-			"widget":         structSchema(reflect.TypeFor[config.WidgetItem](), itemFields, "type"),
-			"lineWidget":     widgetSchema(lineTypes()),
-			"subagentWidget": widgetSchema(subagentTypes()),
+			"color":      colorSchema(),
+			"threshold":  structSchema(reflect.TypeFor[config.Threshold](), thresholdFields, "gte"),
+			"widget":     structSchema(reflect.TypeFor[config.WidgetItem](), itemFields, "type"),
+			"lineWidget": widgetSchema(slices.Sorted(slices.Values(widget.Types()))),
 		},
 	}
 	var buf bytes.Buffer
@@ -97,15 +95,6 @@ var settingsFields = map[string]field{
 	"overrideBackgroundColor": {description: "Force one background color on every widget and separator.", extra: object{"$ref": colorRef}},
 	"overrideForegroundColor": {description: "Force one foreground color on every widget and separator.", extra: object{"$ref": colorRef}},
 	"globalBold":              {description: "Apply bold to all widgets."},
-	"subagentLine": {
-		description: "The row rendered for each subagent in Claude Code's agent panel. It takes the task-* widgets, " +
-			"separator, flex-separator and custom-text.",
-		extra: object{"items": object{"$ref": "#/definitions/subagentWidget"}},
-	},
-	"subagentHideStatuses": {
-		description: "Task statuses whose subagent rows are hidden.",
-		extra:       object{"items": object{"enum": status.TaskStatuses()}},
-	},
 }
 
 var itemFields = map[string]field{
@@ -252,25 +241,9 @@ func colorSchema() object {
 	}
 }
 
-// lineTypes returns, sorted, the widget types a main status line takes.
-func lineTypes() []string {
-	types := slices.DeleteFunc(widget.Types(), widget.IsTaskWidget)
-	slices.Sort(types)
-	return types
-}
-
-// subagentTypes returns, sorted, the widget types subagentLine takes.
-func subagentTypes() []string {
-	types := slices.DeleteFunc(widget.Types(), func(t string) bool {
-		return !widget.IsTaskWidget(t) && !widget.IsSharedWidget(t)
-	})
-	slices.Sort(types)
-	return types
-}
-
-// widgetSchema returns the schema of an item on a row that takes the given
-// widget types: the shared item shape, the types with what each one shows, and
-// per type the options that have no effect on it.
+// widgetSchema returns the schema of an item on a row: the shared item shape, the
+// widget types with what each one shows, and per type the options that have no
+// effect on it.
 func widgetSchema(types []string) object {
 	descriptions := make([]string, len(types))
 	for i, t := range types {

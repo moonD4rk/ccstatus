@@ -135,31 +135,16 @@ func rowSchema(t *testing.T, doc map[string]any, name string) (types []string, r
 	return types, rules
 }
 
-func TestWidgetTypesAreSplitByRow(t *testing.T) {
-	doc := decoded(t)
-	lineTypes, lineRules := rowSchema(t, doc, "lineWidget")
-	subagentTypes, subagentRules := rowSchema(t, doc, "subagentWidget")
+func TestEveryWidgetTypeHasOneRule(t *testing.T) {
+	types, rules := rowSchema(t, decoded(t), "lineWidget")
+	assert.Equal(t, slices.Sorted(slices.Values(widget.Types())), types)
 
-	for _, typ := range widget.Types() {
-		onLine := slices.Contains(lineTypes, typ)
-		onSubagent := slices.Contains(subagentTypes, typ)
-		assert.Equalf(t, !widget.IsTaskWidget(typ), onLine, "%s on a main line", typ)
-		assert.Equalf(t, widget.IsTaskWidget(typ) || widget.IsSharedWidget(typ), onSubagent, "%s in subagentLine", typ)
+	var ruled []string
+	for _, rule := range rules {
+		ruled = append(ruled, stringsOf(t, at(t, rule, "if", "properties", "type")["enum"])...)
 	}
-	assert.True(t, slices.IsSorted(lineTypes))
-	assert.True(t, slices.IsSorted(subagentTypes))
-
-	for name, row := range map[string]struct {
-		types []string
-		rules []map[string]any
-	}{"lineWidget": {lineTypes, lineRules}, "subagentWidget": {subagentTypes, subagentRules}} {
-		var ruled []string
-		for _, rule := range row.rules {
-			ruled = append(ruled, stringsOf(t, at(t, rule, "if", "properties", "type")["enum"])...)
-		}
-		slices.Sort(ruled)
-		assert.Equalf(t, row.types, ruled, "%s: every type is in exactly one rule", name)
-	}
+	slices.Sort(ruled)
+	assert.Equal(t, types, ruled)
 }
 
 func TestRestrictionsFollowTheRegistry(t *testing.T) {

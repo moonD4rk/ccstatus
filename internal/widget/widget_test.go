@@ -734,21 +734,10 @@ func TestTypes(t *testing.T) {
 		"prompt-cache",
 		"spend-limit",
 		"session-lines",
-		"task-name",
-		"task-type",
-		"task-status",
-		"task-label",
-		"task-elapsed",
-		"task-model",
-		"task-effort",
-		"task-tokens",
-		"task-context",
-		"task-sparkline",
-		"task-cwd",
 	} {
 		assert.Contains(t, types, want)
 	}
-	assert.Len(t, types, 58)
+	assert.Len(t, types, 47)
 }
 
 func TestRemainingPercentageWidget(t *testing.T) {
@@ -1723,12 +1712,7 @@ func TestDefaultConfigWidgetsRegistered(t *testing.T) {
 	for _, line := range settings.Lines {
 		for _, item := range line {
 			assert.NotNilf(t, Get(item.Type), "default config references unregistered widget %q", item.Type)
-			assert.Falsef(t, IsTaskWidget(item.Type), "default main line uses task widget %q", item.Type)
 		}
-	}
-	for _, item := range settings.SubagentLine {
-		assert.NotNilf(t, Get(item.Type), "default subagentLine references unregistered widget %q", item.Type)
-		assert.Truef(t, IsTaskWidget(item.Type) || IsSharedWidget(item.Type), "default subagentLine uses main-line widget %q", item.Type)
 	}
 }
 
@@ -1751,7 +1735,7 @@ func TestSupportsRawValue(t *testing.T) {
 		"model", "session-cost", "session-clock", "session-id", "git-branch",
 		"context-percentage", "remaining-percentage", "cache-hit-rate", "prompt-cache",
 		"api-duration", "current-working-dir", "project-dir", "transcript-path", "repo", "pr",
-		"rate-limit-5h", "rate-limit-7d", "spend-limit", "task-model", "task-context",
+		"rate-limit-5h", "rate-limit-7d", "spend-limit",
 	}
 	for _, typ := range Types() {
 		assert.Equalf(t, slices.Contains(raw, typ), SupportsRawValue(typ), "%s", typ)

@@ -11,8 +11,7 @@ A customizable status line formatter for [Claude Code](https://code.claude.com/)
 ## Features
 
 - Single static binary with no runtime dependencies beyond `git` for the git widgets
-- 58 configurable widgets (model, tokens, context, git, cost, rate limits, prompt cache, and more)
-- Custom subagent rows in Claude Code's agent panel (`subagentStatusLine`)
+- 47 configurable widgets (model, tokens, context, git, cost, rate limits, prompt cache, and more)
 - Multi-line status line with flex separator layout
 - Threshold colors (e.g. context % turning yellow, then red), progress bars, and rate-limit forecasts
 - The 16 ANSI colors, the 256-color palette and true color (`#rrggbb`)
@@ -40,7 +39,7 @@ go install github.com/moond4rk/ccstatus/cmd/ccstatus@latest
 # Generate default settings
 ccstatus init
 
-# Register in Claude Code (re-run anytime to update; --subagent / --refresh N / --padding N / --hide-vim-indicator optional)
+# Register in Claude Code (re-run anytime to update; --refresh N / --padding N / --hide-vim-indicator optional)
 ccstatus install
 
 # Try your layout against sample data, without starting Claude Code
@@ -62,12 +61,11 @@ ccstatus [command]
 | --- | --- |
 | `init` | Generate default `settings.json` at the ccstatus config directory |
 | `schema` | Print the JSON Schema of `settings.json` |
-| `install` | Register ccstatus as the status line (and, with `--subagent`, subagent row) command in Claude Code's `settings.json` |
+| `install` | Register ccstatus as the status line command in Claude Code's `settings.json` |
 | `uninstall` | Remove the blocks that run ccstatus from Claude Code's `settings.json` |
 | `validate` | Validate `settings.json` for correctness |
 | `preview` | Render your settings against sample data (or `--input FILE`) |
-| `subagent` | Render subagent rows for Claude Code's `subagentStatusLine` (Claude Code runs it) |
-| `dump` | Save raw JSON input from Claude Code to a file for debugging (`--subagent` for the subagent row payload) |
+| `dump` | Save raw JSON input from Claude Code to a file for debugging |
 | `widgets` | List all registered widget types with descriptions, default colors and prefixes |
 | `completion` | Generate shell autocompletion script (bash, zsh, fish, powershell) |
 
@@ -91,7 +89,7 @@ Generates a default `settings.json` at `~/.config/ccstatus/settings.json` (under
 #### `ccstatus install`
 
 ```bash
-ccstatus install [--subagent] [--refresh N] [--padding N] [--hide-vim-indicator]
+ccstatus install [--refresh N] [--padding N] [--hide-vim-indicator]
 ```
 
 Registers ccstatus in Claude Code's `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`). A fresh install adds:
@@ -109,11 +107,10 @@ Registers ccstatus in Claude Code's `~/.claude/settings.json` (or `$CLAUDE_CONFI
 
 Every other key keeps its position and value, the file is replaced atomically, and a symlinked `settings.json` (for example one managed by a dotfiles repo) stays a symlink. Re-running `install` keeps the `padding`, `refreshInterval` and `hideVimModeIndicator` you set by hand and points `command` back at `ccstatus`, which also ends a temporary `ccstatus dump`.
 
-Claude Code finds `ccstatus` through `PATH`. When it is not there, which is common after `go install`, the status line stays blank without an error, so `install` warns and names the fix: add the directory to `PATH`, or set `command` to the binary's absolute path. A command that names `ccstatus` by absolute path keeps that path on later installs, and `--subagent` uses it too.
+Claude Code finds `ccstatus` through `PATH`. When it is not there, which is common after `go install`, the status line stays blank without an error, so `install` warns and names the fix: add the directory to `PATH`, or set `command` to the binary's absolute path. A command that names `ccstatus` by absolute path keeps that path on later installs.
 
 Optional flags:
 
-- `--subagent` — also render subagent rows in the agent panel (writes `subagentStatusLine` running `ccstatus subagent`; `--subagent=false` removes it). See [Subagent Rows](#subagent-rows).
 - `--refresh N` — re-run the status line every `N` seconds (writes `refreshInterval`). A fresh install uses `30` so time-based widgets (`session-clock`, `block-timer`, `prompt-cache`) and git widgets keep moving while Claude Code is idle; `--refresh 0` removes it so the status line runs only on Claude Code's events.
 - `--padding N` — extra horizontal spacing, in characters, that Claude Code adds on each side of the status line (writes `padding`; a fresh install uses `0`). Claude Code does not count it in the width it reports, so raise the `margin` setting by twice as much; `install` prints a hint when it is too small.
 - `--hide-vim-indicator` — suppress Claude Code's built-in `-- INSERT --` line (writes `hideVimModeIndicator`; `--hide-vim-indicator=false` removes it). Set this if you use the `vim-mode` widget so the mode isn't shown twice; `install` prints a hint when no line has one.
@@ -124,7 +121,7 @@ Optional flags:
 ccstatus uninstall
 ```
 
-Removes the `statusLine` and `subagentStatusLine` blocks whose command runs ccstatus. A block that runs another command is reported and left alone.
+Removes the `statusLine` block whose command runs ccstatus, and the `subagentStatusLine` block that v0.6 and earlier could add. A block that runs another command is reported and left alone.
 
 #### `ccstatus validate`
 
@@ -136,36 +133,28 @@ Reads `settings.json` strictly. Rendering skips what it does not understand, so 
 
 - JSON errors and values of the wrong type, as `path:line:column`
 - unknown keys, with the key a typo resembles (`unknown field "tresholds" (did you mean "thresholds"?)`) or what replaced a removed one, and keys set twice
-- missing or unknown widget types, invalid colors (threshold and override colors included), and widgets on the wrong kind of line (`task-*` widgets belong in `subagentLine`)
+- missing or unknown widget types, with the replacement of a removed one, and invalid colors (threshold and override colors included)
 - options that do nothing on their widget: `rawValue` without a raw mode, `display` values and `thresholds` the widget does not support, `barWidth` without a `bar` display, and `character`, `customText`, `commandPath`, `timeout` or `preserveColors` on another widget
 - a `custom-text` or `custom-command` without its text or command, and a threshold without `gte`
-- out-of-range values: a `margin` below 4, `colorLevel` outside 0–3, `barWidth` outside 1–100, a negative `maxWidth`, `timeout` or `terminalWidth`, and a `subagentHideStatuses` entry that is not a documented task status
+- out-of-range values: a `margin` below 4, `colorLevel` outside 0–3, `barWidth` outside 1–100, and a negative `maxWidth`, `timeout` or `terminalWidth`
 
 Exits non-zero when any problem is found, so it works as a CI gate. Without a settings file it says that the defaults are in use and exits zero.
 
 #### `ccstatus dump`
 
 ```bash
-ccstatus dump [-o|--output FILE] [--append] [--subagent]
+ccstatus dump [-o|--output FILE] [--append]
 ```
 
-Reads JSON from stdin (same as normal mode), saves it to a file, and renders the status line. Default output: `/tmp/ccstatus-dump.json`. Useful for inspecting what Claude Code sends. With `--append`, every invocation adds one JSON line — `{"ts", "columns", "lines", "input"}` — to `/tmp/ccstatus-dump.jsonl` (or `--output`), so a whole session can be captured. With `--subagent`, it stands in for `ccstatus subagent` instead: it saves the `subagentStatusLine` payload to `/tmp/ccstatus-subagent-dump.json` (`/tmp/ccstatus-subagent-dump.jsonl` with `--append`) and prints the subagent rows.
+Reads JSON from stdin (same as normal mode), saves it to a file, and renders the status line. Default output: `/tmp/ccstatus-dump.json`. Useful for inspecting what Claude Code sends. With `--append`, every invocation adds one JSON line — `{"ts", "columns", "lines", "input"}` — to `/tmp/ccstatus-dump.jsonl` (or `--output`), so a whole session can be captured.
 
 #### `ccstatus preview`
 
 ```bash
-ccstatus preview [--input FILE] [--width N] [--subagent]
+ccstatus preview [--input FILE] [--width N]
 ```
 
-Renders your current `settings.json` against the full sample payload from the official docs, with its timestamps moved to now and a sample branch and diff for the git widgets, so you can try a layout without starting Claude Code. `--input` renders a payload of your own (for example a `dump` capture); `--width N` renders as if the terminal were `N` columns wide (the `margin` still applies); `--subagent` renders `subagentLine` for a sample task list, at the sample's `columns` unless `--width` is set.
-
-#### `ccstatus subagent`
-
-```bash
-ccstatus subagent
-```
-
-The `subagentStatusLine` command (set up by `ccstatus install --subagent`). Claude Code pipes the visible subagents as `{"columns", "tasks": [...]}`; ccstatus renders `subagentLine` for each task and prints one `{"id", "content"}` JSON line per row. A task whose status is listed in `subagentHideStatuses` gets an empty `content`, which hides its row. Rows that render empty, and every row on any error, are left out so Claude Code keeps its default rendering.
+Renders your current `settings.json` against the full sample payload from the official docs, with its timestamps moved to now and a sample branch and diff for the git widgets, so you can try a layout without starting Claude Code. `--input` renders a payload of your own (for example a `dump` capture), and `--width N` renders as if the terminal were `N` columns wide (the `margin` still applies).
 
 #### `ccstatus schema`
 
@@ -210,7 +199,7 @@ A lean 2-line layout. Widgets with nothing to show — `effort`, `fast-mode`, `g
 
 **Line 2:** `working directory | rate limits (5h/7d and the gateway spend limit, whichever are present) | session clock | session name` (the name is capped at 30 columns)
 
-Context % is gray, then white from 50%, yellow from 70% and red from 80%. It counts against the auto-compact window rather than the model's full context window: Claude Code compacts the conversation shortly before 100%, at 92% of the default 400K tokens on a 1M model, and earlier in a smaller window. Rate limits are white, then bright white from 30%, yellow from 60% and red from 90%; the subagent `task-context` takes the same steps, a shade darker.
+Context % is gray, then white from 50%, yellow from 70% and red from 80%. It counts against the auto-compact window rather than the model's full context window: Claude Code compacts the conversation shortly before 100%, at 92% of the default 400K tokens on a 1M model, and earlier in a smaller window. Rate limits are white, then bright white from 30%, yellow from 60% and red from 90%.
 
 ```
 Opus 4.7 (1M context) · max | Fast | Ctx: 36% | main feat-x | +12 -3 | $0.34
@@ -290,44 +279,11 @@ To customize, edit the `lines` array in `settings.json` — e.g. give `rate-limi
 | `preserveColors` | bool | Keep the ANSI colors in `custom-command` output |
 | `thresholds` | array | Restyle a numeric widget by value: `[{ "gte": 70, "color": "yellow" }, { "gte": 90, "color": "red", "bold": true }]`. The highest `gte` reached wins; below the first, `color` applies. Each entry may set `color`, `backgroundColor`, `bold` |
 
-Thresholds work on widgets that render a number: the context and remaining percentages, `cache-hit-rate`, the rate-limit widgets (`rate-limits` uses the highest of its limits, and `display` `forecast` the forecast), `spend-limit`, `prompt-cache` (minutes until cold, or the hit percentage in `hit` mode), `session-cost`, `context-length`, the token counts, `block-timer` (the percentage of the window that has run), and `task-tokens` / `task-context` in `subagentLine`. `ccstatus validate` flags thresholds on any other widget.
+Thresholds work on widgets that render a number: the context and remaining percentages, `cache-hit-rate`, the rate-limit widgets (`rate-limits` uses the highest of its limits, and `display` `forecast` the forecast), `spend-limit`, `prompt-cache` (minutes until cold, or the hit percentage in `hit` mode), `session-cost`, `context-length`, the token counts, and `block-timer` (the percentage of the window that has run). `ccstatus validate` flags thresholds on any other widget.
 
 ### Rate-Limit Forecast
 
 `"display": "forecast"` on `rate-limits`, `rate-limit-5h` or `rate-limit-7d` shows the usage now and what it comes to when the window resets if you go on at the same pace: `19% → 36%`. Over 100% means the limit runs out first. The forecast is a straight line through the window so far, taken from the payload alone. The first tenth of a window (30 minutes, or 17 hours) shows only the usage, since a few requests would swing it.
-
-### Subagent Rows
-
-With `ccstatus install --subagent`, Claude Code runs `ccstatus subagent` for the agent panel below the prompt, and each subagent row renders `subagentLine` — one row of widget items, configured like a line in `lines`. When `subagentLine` is absent, this default applies:
-
-```json
-"subagentLine": [
-  { "type": "task-name", "color": "cyan" },
-  { "type": "task-status" },
-  { "type": "task-elapsed" },
-  { "type": "separator" },
-  { "type": "task-model" },
-  { "type": "task-effort", "prefix": "· " },
-  { "type": "task-tokens" },
-  { "type": "task-context", "color": "brightBlack", "thresholds": [{ "gte": 30, "color": "white" }, { "gte": 60, "color": "yellow" }, { "gte": 90, "color": "red" }] },
-  { "type": "task-sparkline" },
-  { "type": "separator" },
-  { "type": "task-label" }
-]
-```
-
-```
-reviewer running 1m23s | Sonnet 5.5 · high 45.2k 23% ▅▄▆▇██▇ | Reading internal/auth/session.go
-Explore completed | Haiku 5.5 · 16k 18.4k 9% | Find every caller of Session.Refresh
-```
-
-Rows are sized to the width Claude Code reports, with no margin. `subagentLine` takes the `task-*` widgets plus `separator`, `flex-separator` and `custom-text`; `ccstatus validate` flags anything else, and `task-*` widgets on the main lines. Try it with `ccstatus preview --subagent`.
-
-To keep the panel short, `subagentHideStatuses` hides the rows of tasks in the listed states. It takes `running`, `completed`, `failed` and `killed`, and hides nothing by default:
-
-```json
-"subagentHideStatuses": ["completed", "killed"]
-```
 
 ### Editor Support
 
@@ -351,6 +307,7 @@ From v0.6:
 | `context-percentage-usable` | `context-percentage`, which counts against the auto-compact window since Claude Code v2.1.336 |
 | `tokens-input` | `context-length`, the same number |
 | `current-usage-output` | `tokens-output`, the same number |
+| `"subagentLine"`, `"subagentHideStatuses"` | Removed: delete them. Claude Code has deprecated custom subagent rows and draws its own; `ccstatus install` removes the `subagentStatusLine` block that asked for them |
 
 From v0.5 or earlier, also:
 
@@ -426,24 +383,6 @@ The names are your terminal theme's own 16 colors, at every `colorLevel`. Hex an
 | `separator` | - | Visual separator; dropped at either end of a row, beside a `flex-separator` and after another separator | white |
 | `flex-separator` | - | Fills the remaining width, keeping at least one column between the groups it separates | - |
 
-### Subagent Row Widgets
-
-Usable only in `subagentLine`; each reads the task Claude Code passes for that row.
-
-| Widget | Description | Default Color |
-| --- | --- | --- |
-| `task-name` | Subagent name, else its agent type, else the task type | cyan |
-| `task-type` | Agent type, e.g. `Explore` or a custom agent | magenta |
-| `task-status` | `running` / `completed` / `failed` / `killed`, colored yellow / green / red / dim | by state |
-| `task-label` | Progress summary, else the task description | white |
-| `task-elapsed` | Running time of a running subagent, e.g. `1m23s` | white |
-| `task-model` | Model, e.g. `Sonnet 5.5` (raw: model ID) | cyan |
-| `task-effort` | Configured effort level, or a token budget such as `32k` | cyan |
-| `task-tokens` | Running token count, e.g. `45.2k` (thresholds) | white |
-| `task-context` | Tokens as % of the model's context window (`bar` display, thresholds) | white |
-| `task-sparkline` | Tokens a running subagent added per refresh tick, e.g. `▂▅█▁` (`▁` for none) | cyan |
-| `task-cwd` | Base name of the subagent's working directory | blue |
-
 ## How It Works
 
 Claude Code pipes JSON session data to stdin on each update (after assistant messages, permission changes, vim mode toggles). ccstatus parses the JSON, renders widgets according to the configured layout, and outputs ANSI-colored text to stdout.
@@ -453,8 +392,6 @@ Claude Code  --[JSON]--> ccstatus --[ANSI text]--> status line
 ```
 
 For the full JSON schema, see the [official documentation](https://code.claude.com/docs/en/statusline).
-
-The separate [`subagentStatusLine`](https://code.claude.com/docs/en/statusline#subagent-status-lines) command works the same way per subagent row, printing JSON lines instead of text; see [Subagent Rows](#subagent-rows).
 
 ## Debugging
 
@@ -471,13 +408,10 @@ Use `ccstatus dump` to capture the raw JSON that Claude Code sends:
 # Temporarily switch to dump mode in ~/.claude/settings.json:
 # "command": "ccstatus dump"            (latest payload only)
 # "command": "ccstatus dump --append"   (every payload of the session, one JSON line each)
-# and, for subagent rows, in the subagentStatusLine block:
-# "command": "ccstatus dump --subagent --append"
 
 # Then inspect the captured data:
 cat /tmp/ccstatus-dump.json | jq .
 jq -c '{ts, columns, model: .input.model.display_name}' /tmp/ccstatus-dump.jsonl
-jq -c '{ts, tasks: [.input.tasks[] | {id, status}]}' /tmp/ccstatus-subagent-dump.jsonl
 
 # Replay captured data to test rendering:
 ccstatus preview --input /tmp/ccstatus-dump.json

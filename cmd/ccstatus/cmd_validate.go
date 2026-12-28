@@ -12,7 +12,6 @@ import (
 
 	"github.com/moond4rk/ccstatus/internal/color"
 	"github.com/moond4rk/ccstatus/internal/config"
-	"github.com/moond4rk/ccstatus/internal/status"
 	"github.com/moond4rk/ccstatus/internal/widget"
 )
 
@@ -73,17 +72,6 @@ func collectProblems(settings *config.Settings) []string {
 		for i := range line {
 			loc := fmt.Sprintf("line %d widget %d", li+1, i+1)
 			problems = append(problems, itemProblems(loc, &line[i])...)
-			if widget.IsTaskWidget(line[i].Type) {
-				problems = append(problems, fmt.Sprintf("%s: %s only works in subagentLine", loc, line[i].Type))
-			}
-		}
-	}
-	for i := range settings.SubagentLine {
-		item := &settings.SubagentLine[i]
-		loc := fmt.Sprintf("subagentLine widget %d", i+1)
-		problems = append(problems, itemProblems(loc, item)...)
-		if widget.Get(item.Type) != nil && !widget.IsTaskWidget(item.Type) && !widget.IsSharedWidget(item.Type) {
-			problems = append(problems, fmt.Sprintf("%s: %s only works on the main status line", loc, item.Type))
 		}
 	}
 	return append(problems, globalProblems(settings)...)
@@ -205,13 +193,6 @@ func globalProblems(settings *config.Settings) []string {
 	}
 	if settings.TerminalWidth < 0 {
 		problems = append(problems, "settings: terminalWidth must not be negative")
-	}
-	known := status.TaskStatuses()
-	for _, s := range settings.SubagentHideStatuses {
-		if !slices.Contains(known, s) {
-			problems = append(problems, fmt.Sprintf("settings: unknown subagentHideStatuses entry %q (want one of %s)",
-				s, strings.Join(known, ", ")))
-		}
 	}
 	return problems
 }
