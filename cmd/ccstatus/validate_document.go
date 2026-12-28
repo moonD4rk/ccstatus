@@ -21,7 +21,7 @@ var (
 		"flexMode":         `replaced by "margin": remove it to fill the width Claude Code leaves`,
 		"compactThreshold": noLongerUsed,
 
-		"subagentLine":         noLongerUsed,
+		"subagentLine":         "replaced by the ccstatus-agents mod: remove it",
 		"subagentHideStatuses": noLongerUsed,
 	}
 	removedItemFields = map[string]string{

@@ -162,6 +162,7 @@ func TestInstallEndsSubagentRows(t *testing.T) {
 	_, errOut, err := execRoot(t, "", "install")
 	require.NoError(t, err)
 	assert.Contains(t, errOut, notice)
+	assert.Contains(t, errOut, "claude plugin install ccstatus-agents --marketplace moonD4rk/ccstatus")
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.NotContains(t, string(data), "subagentStatusLine")

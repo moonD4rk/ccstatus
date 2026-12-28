@@ -18,6 +18,7 @@ A customizable status line formatter for [Claude Code](https://code.claude.com/)
 - A JSON Schema for `settings.json`, so editors complete and check it
 - Configurable via `~/.config/ccstatus/settings.json`
 - Automatic Claude Code integration via `install`/`uninstall` commands
+- An optional mod for the rows of Claude Code's agent panel: [`ccstatus-agents`](#subagent-rows)
 
 ## Installation
 
@@ -307,7 +308,7 @@ From v0.6:
 | `context-percentage-usable` | `context-percentage`, which counts against the auto-compact window since Claude Code v2.1.336 |
 | `tokens-input` | `context-length`, the same number |
 | `current-usage-output` | `tokens-output`, the same number |
-| `"subagentLine"`, `"subagentHideStatuses"` | Removed: delete them. Claude Code has deprecated custom subagent rows and draws its own; `ccstatus install` removes the `subagentStatusLine` block that asked for them |
+| `"subagentLine"`, `"subagentHideStatuses"` | Removed: delete them. The [`ccstatus-agents` mod](#subagent-rows) draws those rows now, because Claude Code has deprecated the `subagentStatusLine` setting. `ccstatus install` removes that block |
 
 From v0.5 or earlier, also:
 
@@ -382,6 +383,22 @@ The names are your terminal theme's own 16 colors, at every `colorLevel`. Hex an
 | `custom-command` | System | Shell command output | white |
 | `separator` | - | Visual separator; dropped at either end of a row, beside a `flex-separator` and after another separator | white |
 | `flex-separator` | - | Fills the remaining width, keeping at least one column between the groups it separates | - |
+
+## Subagent Rows
+
+`ccstatus-agents` is a [mod](https://code.claude.com/docs/en/plugins/mods/overview), a kind of Claude Code plugin. It draws the rows of the agent panel:
+
+```
+reviewer running 1m23s | Sonnet 5.5 · high 45.2k 5% ▇▁▆█ ~$0.12 | Reading internal/auth/session.go
+```
+
+It is installed on its own, from this repository. Neither it nor the `ccstatus` binary needs the other. In a Claude Code session:
+
+```
+/plugin install ccstatus-agents --marketplace moonD4rk/ccstatus
+```
+
+Its [README](mods/ccstatus-agents/README.md) explains each part of a row.
 
 ## How It Works
 

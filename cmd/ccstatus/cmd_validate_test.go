@@ -278,7 +278,7 @@ func TestValidateReadsTheDocumentStrictly(t *testing.T) {
 			`settings: unknown field "compactThreshold" (no longer used: remove it)`,
 			`settings: unknown field "theme"`,
 			`settings: unknown field "colorLevl" (did you mean "colorLevel"?)`,
-			`settings: unknown field "subagentLine" (no longer used: remove it)`,
+			`settings: unknown field "subagentLine" (replaced by the ccstatus-agents mod: remove it)`,
 			`settings: unknown field "subagentHideStatuses" (no longer used: remove it)`,
 			`line 1 widget 1: unknown field "id" (no longer used: remove it)`,
 			`line 1 widget 1: unknown field "coler" (did you mean "color"?)`,

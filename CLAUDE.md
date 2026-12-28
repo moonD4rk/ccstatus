@@ -30,6 +30,11 @@ go mod tidy
 # Regenerate the settings JSON Schema after changing a widget or a setting (a test fails when it is stale)
 go run ./cmd/ccstatus schema > schema.json
 
+# Mod: check the manifests and types, run its tests, try it in one session
+claude plugin validate --strict . && claude plugin validate --strict mods/ccstatus-agents
+claude plugin test mods/ccstatus-agents
+claude --plugin-dir ./mods/ccstatus-agents
+
 # Smoke test — replays what Claude Code pipes in
 echo '{"model":{"id":"claude-opus-4-7","display_name":"Opus"},"context_window":{"used_percentage":25,"context_window_size":200000}}' | ccstatus
 ```
@@ -43,6 +48,8 @@ Render mode must never exit non-zero (Claude Code blanks the status line): setti
 Subcommands: `ccstatus init` (write default settings.json), `validate` (strict where rendering is lenient: `validate_document.go` walks the raw JSON for unknown, removed and repeated keys, `cmd_validate.go` checks the decoded settings against the widget registry, including options that have no effect on their widget), `install` / `uninstall` (edit `~/.claude/settings.json`, or `$CLAUDE_CONFIG_DIR/`, through an order-preserving document with an atomic, symlink-following write; `install` takes `--refresh N`, `--padding N`, `--hide-vim-indicator`, a fresh install writes `refreshInterval: 30`, a command that names the binary by absolute path keeps that path, and a bare `ccstatus` that is not on `PATH` gets a warning; `uninstall` only removes blocks that run ccstatus, and both remove the `subagentStatusLine` block v0.6 and earlier could add), `preview` (render settings against the embedded sample in `internal/sample`, which also supplies a sample `GitProvider`), `dump` (save the raw Claude Code JSON to `/tmp/ccstatus-dump.json`, or append JSON lines with `--append`), `widgets` (list all widget types), `schema` (print the settings JSON Schema that `internal/schema` generates from the settings types and the widget registry; `schema.json` is the committed copy, and `init` writes a `$schema` reference to it).
 
 47 widgets implement `Widget` (`Render` / `DefaultColor` / `Description`), registered in a map keyed by type string in `internal/widget/widget.go`; generic templates (`tokenWidget`, `percentageWidget`, `stringFieldWidget`, `RateLimitWidget`) back many of them, and the formatters they share live in `internal/widget/format.go`. Optional interfaces: `Valuer` (numeric value for an item's `thresholds` colors), `DynamicDefaultColor` (state-driven default color), `DefaultPrefix()` (a label such as `Ctx: `), `SupportsRawValue()` (the widget has a `rawValue` mode), and unexported `displayModes()` (the `display` values an item may select, the default first) and `gitFacts()` (git prefetch). Widgets never read the clock: countdowns and elapsed times are measured against `RenderContext.Now`, which `preview` shares with its sample so its output is reproducible. Data sources: Claude Code JSON, `git` commands (run in the session dir via the injectable `git.Repo`/`GitProvider`), the system. `ccstatus widgets` lists them all; `README.md` has per-widget detail.
+
+Subagent rows: `mods/ccstatus-agents` is a Claude Code mod, a plugin whose hooks module (`hooks/register.tsx`) answers `ui.render` for each `AgentRow` of the agent panel from the data Claude Code hands it. It shares nothing with the binary. `.claude-plugin/marketplace.json` makes this repository the marketplace it is installed from, so what is on `main` is published; installed copies change only when `version` in the mod's `plugin.json` goes up, so raise it with every change to the mod.
 
 ## Conventions
 
