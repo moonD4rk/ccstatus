@@ -16,11 +16,6 @@ import (
 //go:embed statusline.json
 var StatusLineDocs []byte
 
-// SubagentDocs is a subagentStatusLine payload that exercises every task field.
-//
-//go:embed subagent.json
-var SubagentDocs []byte
-
 // Git is the repository state `ccstatus preview` renders next to the docs
 // payload, whose directories do not exist: the branch of the payload's
 // worktree, with a small uncommitted change.
@@ -44,20 +39,6 @@ func StatusLine(now time.Time) []byte {
 		set(doc, now.Add(2*time.Hour+13*time.Minute).Unix(), "rate_limits", "five_hour", "resets_at")
 		set(doc, now.Add(4*24*time.Hour+15*time.Hour).Unix(), "rate_limits", "seven_day", "resets_at")
 		set(doc, now.Add(12*24*time.Hour+4*time.Hour).Unix(), "rate_limits", "spend_limit", "resets_at")
-	})
-}
-
-// Subagent returns the subagent payload with task start times moved relative to
-// now.
-func Subagent(now time.Time) []byte {
-	ages := []time.Duration{83 * time.Second, 4*time.Minute + 10*time.Second}
-	return shift(SubagentDocs, func(doc map[string]any) {
-		tasks, _ := doc["tasks"].([]any)
-		for i, t := range tasks {
-			if task, ok := t.(map[string]any); ok && i < len(ages) {
-				task["startTime"] = now.Add(-ages[i]).UnixMilli()
-			}
-		}
 	})
 }
 

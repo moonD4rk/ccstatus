@@ -3,7 +3,6 @@ package widget
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/moond4rk/ccstatus/internal/config"
 	"github.com/moond4rk/ccstatus/internal/status"
@@ -47,21 +46,8 @@ func formatDuration(ms float64) string {
 	}
 }
 
-// formatElapsed renders a running time with second precision below an hour,
-// "45s" or "1m23s", and like every other duration from there on: "1h2m".
-func formatElapsed(d time.Duration) string {
-	switch {
-	case d < time.Minute:
-		return fmt.Sprintf("%ds", int(d.Seconds()))
-	case d < time.Hour:
-		return fmt.Sprintf("%dm%ds", int(d.Minutes()), int(d.Seconds())%60)
-	default:
-		return formatDuration(float64(d.Milliseconds()))
-	}
-}
-
-// compactTokens formats a round token count, such as a budget or a window size,
-// without the ".0": "32k" rather than "32.0k", and "1M".
+// compactTokens formats a round token count, such as a window size, without the
+// ".0": "200k" rather than "200.0k", and "1M".
 func compactTokens(n int) string {
 	return strings.Replace(status.FormatTokens(n), ".0", "", 1)
 }

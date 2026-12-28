@@ -34,9 +34,6 @@ type RenderContext struct {
 	// custom commands so they see the full official schema (including fields
 	// ccstatus does not model yet). Nil when unavailable.
 	RawInput []byte
-	// Task is the subagent row `ccstatus subagent` is rendering. Nil on the main
-	// status line, where task widgets render empty.
-	Task *status.Task
 }
 
 // now returns the render time, falling back to the clock for a context that
@@ -377,43 +374,6 @@ var registry = map[string]Widget{
 	},
 	"exceeds-200k":   &Exceeds200KWidget{},
 	"terminal-width": &TerminalWidthWidget{},
-
-	// Subagent rows (subagentLine only)
-	"task-name": &taskFieldWidget{
-		extract: taskName, color: "cyan",
-		description: "Subagent name, else its agent type",
-	},
-	"task-type": &taskFieldWidget{
-		extract: func(t *status.Task, _ *config.WidgetItem) string { return t.AgentType }, color: "magenta",
-		description: "Subagent type, such as Explore or a custom agent",
-	},
-	"task-status": &taskFieldWidget{
-		extract: func(t *status.Task, _ *config.WidgetItem) string { return t.Status }, colorFor: taskStatusColor,
-		color: defaultDimColor, description: "Subagent state, colored: running, completed, failed, killed",
-	},
-	"task-label": &taskFieldWidget{
-		extract: taskLabel, color: defaultDimColor,
-		description: "Subagent progress summary, else its description",
-	},
-	"task-elapsed": &TaskElapsedWidget{},
-	"task-model": &taskFieldWidget{
-		extract: taskModel, color: "cyan", raw: true,
-		description: "Subagent model, e.g. Sonnet 5.5 (raw: model ID)",
-	},
-	"task-effort": &taskFieldWidget{
-		extract: taskEffort, color: "cyan",
-		description: "Subagent effort level or token budget",
-	},
-	"task-tokens":  &TaskTokensWidget{},
-	"task-context": &TaskContextWidget{},
-	"task-sparkline": &taskFieldWidget{
-		extract: taskSparkline, color: "cyan",
-		description: "Tokens a running subagent added per refresh tick",
-	},
-	"task-cwd": &taskFieldWidget{
-		extract: taskCwd, color: "blue",
-		description: "Base name of the subagent's working directory",
-	},
 
 	// User-defined
 	TypeCustomText:    &CustomTextWidget{},

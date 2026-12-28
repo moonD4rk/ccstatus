@@ -58,6 +58,11 @@ dist/
 !internal/sample/*.json
 !/schema.json
 
+# Mods
+!/.claude-plugin/*.json
+!/mods/**/*.json
+!/mods/**/*.tsx
+
 # Go module files
 !go.mod
 !go.sum

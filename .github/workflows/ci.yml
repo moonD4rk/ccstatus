@@ -37,6 +37,26 @@ jobs:
       - name: Check for known vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
+  mod:
+    name: Mod Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@latest
+
+      # --strict also fails on type errors.
+      - name: Validate
+        run: |
+          claude plugin validate --strict .
+          claude plugin validate --strict mods/ccstatus-agents
+
+      - name: Run Tests
+        run: claude plugin test mods/ccstatus-agents
+
   test:
     name: Test & Build (${{ matrix.os }})
     strategy:

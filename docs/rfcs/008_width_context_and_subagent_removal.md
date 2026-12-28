@@ -1,6 +1,6 @@
 # RFC 008: Row Width, Context Semantics and Subagent Removal
 
-- Status: In progress
+- Status: Completed
 - Author: @moond4rk
 - Date: 2026-12-28
 
@@ -10,7 +10,7 @@ A review of ccstatus against the current status line docs and Claude Code v2.1.3
 
 1. Row width: one `margin` setting replaces the flex modes.
 2. Context: percentages follow the auto-compact window, fallbacks for old Claude Code versions and duplicate widgets go, and three displays use data the payload already carries.
-3. Subagent rows are removed.
+3. Subagent rows move from the binary to a mod.
 
 All three break settings. Rendering stays lenient, and `validate` names each change.
 
@@ -48,11 +48,15 @@ All three break settings. Rendering stays lenient, and `validate` names each cha
 ### PR 3: Subagent rows
 
 - `ccstatus subagent`, `subagentLine`, `subagentHideStatuses`, the `task-*` widgets and the `--subagent` flags of `install`, `preview` and `dump` are removed.
-- `install` and `uninstall` remove a `subagentStatusLine` block that runs ccstatus, which also ends Claude Code's deprecation notice.
+- `install` and `uninstall` remove a `subagentStatusLine` block that runs ccstatus, which also ends Claude Code's deprecation notice. `install` then names the mod.
+- `mods/ccstatus-agents` is a Claude Code mod that draws the rows through the `AgentRow` render site, in what was the default `subagentLine` layout plus the cost of each agent, which the old payload did not carry.
+- The mod draws from what Claude Code hands it and does not run `ccstatus`. Running it would keep custom layouts, at the price of the Go code above, a process every few seconds and two things to install.
+- The context share has no warning colors. Claude Code compacts an agent at an auto-compact window the mod is not told, by default at 37% of a 1M model's window.
+- `.claude-plugin/marketplace.json` makes the repository the marketplace the mod is installed from. CI validates and tests the mod on the current Claude Code.
 
 ## Out of Scope
 
-- A mod that draws the agent rows. Its `AgentRow` render site carries the same task data, so one would not need ccstatus.
+- Options for the mod: it draws one layout.
 - Reading Claude Code's `padding` from its settings files on every render.
 - A forecast for the gateway spend limit.
 
@@ -67,6 +71,10 @@ ccstatus preview --width 100
 
 # Every PR: lists what an older settings file has to change
 ccstatus validate
+
+# PR 3: the mod's types and tests, then its rows in a session that starts a subagent
+claude plugin validate --strict mods/ccstatus-agents && claude plugin test mods/ccstatus-agents
+claude --plugin-dir ./mods/ccstatus-agents
 ```
 
 The width was measured by running a status line that prints rows of known widths in Claude Code v2.1.358: a row of `COLUMNS - 4` is shown whole, one of `COLUMNS - 3` ends in `…`, with `"tui": "fullscreen"` and without.

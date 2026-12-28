@@ -12,9 +12,38 @@ import (
 	"github.com/moond4rk/ccstatus/internal/config"
 )
 
+func TestPreviewCommand(t *testing.T) {
+	writeDeterministicConfig(t)
+
+	t.Run("renders the docs sample", func(t *testing.T) {
+		out, _, err := execRoot(t, "", "preview")
+		require.NoError(t, err)
+		assert.Equal(t, "Opus | Ctx: 8%\n", plain(out))
+	})
+
+	t.Run("width override truncates", func(t *testing.T) {
+		out, _, err := execRoot(t, "", "preview", "--width", "12")
+		require.NoError(t, err)
+		assert.Equal(t, "Opus ...\n", plain(out), "12 columns minus the 4-column margin")
+	})
+
+	t.Run("input file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "payload.json")
+		require.NoError(t, os.WriteFile(path, []byte(`{"model":{"display_name":"Haiku"}}`), 0o600))
+		out, _, err := execRoot(t, "", "preview", "--input", path)
+		require.NoError(t, err)
+		assert.Equal(t, "Haiku\n", plain(out))
+	})
+
+	t.Run("a missing input file is an error", func(t *testing.T) {
+		_, _, err := execRoot(t, "", "preview", "--input", filepath.Join(t.TempDir(), "none.json"))
+		require.ErrorIs(t, err, os.ErrNotExist)
+	})
+}
+
 // TestPreviewDefaultLayout pins what the default settings render for the docs
-// samples. The sample timestamps and the render share one instant, so the
-// countdowns and elapsed times are exact on every run.
+// sample. Its timestamps and the render share one instant, so the countdowns are
+// exact on every run.
 func TestPreviewDefaultLayout(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir()) // no settings file: the defaults
 
@@ -23,13 +52,6 @@ func TestPreviewDefaultLayout(t *testing.T) {
 	assert.Equal(t,
 		"Opus · high | Ctx: 8% | worktree-my-feature feature-xyz | +42 -7 | $0.01\n"+
 			"/current/working/directory | Limit 5h: 24% / 7d: 41% / spend: $314.12/$500.00 | Session: <1m | my-session\n",
-		plain(out))
-
-	out, _, err = execRoot(t, "", "preview", "--subagent")
-	require.NoError(t, err)
-	assert.Equal(t,
-		"reviewer running 1m23s | Sonnet 5.5 · high 45.2k 23% ▅▄▆▇██▇ | Reading internal/auth/session.go\n"+
-			"Explore completed | Haiku 5.5 · 16k 18.4k 9% | Find every caller of Session.Refresh\n",
 		plain(out))
 }
 

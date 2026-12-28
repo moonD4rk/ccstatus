@@ -14,8 +14,7 @@ const (
 	statusLineKey         = "statusLine"
 	subagentStatusLineKey = "subagentStatusLine"
 	// Command is the name Claude Code runs ccstatus by, resolved through PATH.
-	Command          = "ccstatus"
-	subagentArgument = "subagent"
+	Command = "ccstatus"
 
 	// DefaultRefreshInterval is the refreshInterval a fresh install writes, so
 	// time-based widgets such as session-clock keep moving while Claude Code is
@@ -30,13 +29,6 @@ type StatusLine struct {
 	Padding              int    `json:"padding"`
 	RefreshInterval      *int   `json:"refreshInterval,omitempty"`
 	HideVimModeIndicator *bool  `json:"hideVimModeIndicator,omitempty"`
-}
-
-// SubagentStatusLine is the subagentStatusLine block written to Claude Code's
-// settings.json.
-type SubagentStatusLine struct {
-	Type    string `json:"type"`
-	Command string `json:"command"`
 }
 
 // ErrNoConfigDir reports that neither $CLAUDE_CONFIG_DIR nor the home directory
@@ -74,7 +66,6 @@ type InstallOptions struct {
 	RefreshInterval *int  // > 0 sets refreshInterval; <= 0 clears it
 	Padding         *int  // sets padding
 	HideVimMode     *bool // true sets hideVimModeIndicator; false clears it
-	Subagent        *bool // true writes subagentStatusLine; false removes ccstatus's
 }
 
 // InstallResult reports what Install wrote.
@@ -82,12 +73,15 @@ type InstallResult struct {
 	Path    string // the settings.json written
 	Command string // the statusLine command: Command, or the absolute path that was kept
 	Padding int    // the statusLine padding, which Claude Code adds on each side
+	// RemovedSubagent reports that a subagentStatusLine block that ran ccstatus,
+	// which v0.6 and earlier wrote, is gone.
+	RemovedSubagent bool
 }
 
 // Install registers ccstatus as the statusLine command in Claude Code's
-// settings.json, and as the subagentStatusLine command when opts.Subagent is
-// true. Every other key keeps its position and value. The command is the bare
-// name, which Claude Code resolves through PATH, unless the block already runs
+// settings.json and removes a subagentStatusLine block that runs it. Every other
+// key keeps its position and value. The command is the bare name, which Claude
+// Code resolves through PATH, unless the block already runs
 // ccstatus by absolute path: that path is kept, without its arguments. A fresh
 // install, where no statusLine ran ccstatus before, also sets refreshInterval
 // to DefaultRefreshInterval unless one is already set or opts overrides it. The
@@ -109,8 +103,9 @@ func Install(opts InstallOptions) (InstallResult, error) {
 	if err := doc.set(statusLineKey, sl); err != nil {
 		return res, err
 	}
-	if err := applySubagent(doc, opts.Subagent, res.Command); err != nil {
-		return res, err
+	if raw, ok := doc.get(subagentStatusLineKey); ok && runsCCStatus(raw) {
+		doc.remove(subagentStatusLineKey)
+		res.RemovedSubagent = true
 	}
 	return res, writeDocument(res.Path, doc)
 }
@@ -158,27 +153,6 @@ func statusLineFor(sl StatusLine, binary string, opts InstallOptions, fresh bool
 		}
 	}
 	return sl
-}
-
-// applySubagent writes the subagentStatusLine block when enable is true and
-// removes ccstatus's block when it is false; nil leaves the key alone. The
-// block runs the binary it already names by absolute path, else the one the
-// statusLine block runs.
-func applySubagent(doc *document, enable *bool, binary string) error {
-	switch {
-	case enable == nil:
-		return nil
-	case *enable:
-		if raw, ok := doc.get(subagentStatusLineKey); ok && binaryOf(raw) != Command {
-			binary = binaryOf(raw)
-		}
-		return doc.set(subagentStatusLineKey, SubagentStatusLine{Type: "command", Command: binary + " " + subagentArgument})
-	default:
-		if raw, ok := doc.get(subagentStatusLineKey); ok && runsCCStatus(raw) {
-			doc.remove(subagentStatusLineKey)
-		}
-		return nil
-	}
 }
 
 // decodeStatusLine reads an existing statusLine block so fields Install does

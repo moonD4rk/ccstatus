@@ -18,9 +18,9 @@ func newInstallCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install",
 		Short: "Register ccstatus in Claude Code settings",
-		Long: "Register ccstatus as the status line command in Claude Code's settings.json, and as the\n" +
-			"subagent row renderer with --subagent. Other settings keep their order and values; a symlinked\n" +
-			"settings.json stays linked. A fresh install sets refreshInterval to 30 unless --refresh is given.\n" +
+		Long: "Register ccstatus as the status line command in Claude Code's settings.json. Other settings keep\n" +
+			"their order and values; a symlinked settings.json stays linked. A fresh install sets\n" +
+			"refreshInterval to 30 unless --refresh is given.\n" +
 			"The command is \"ccstatus\", found through PATH; a command that already names the binary by\n" +
 			"absolute path keeps that path.",
 		RunE: runInstall,
@@ -28,7 +28,6 @@ func newInstallCmd() *cobra.Command {
 	cmd.Flags().Int("refresh", 0, "Re-run the status line every N seconds (writes refreshInterval; 0 = unset)")
 	cmd.Flags().Int("padding", 0, "Horizontal padding added to the status line (writes padding)")
 	cmd.Flags().Bool("hide-vim-indicator", false, "Suppress Claude Code's built-in vim mode indicator (writes hideVimModeIndicator)")
-	cmd.Flags().Bool("subagent", false, "Also render subagent rows in the agent panel (writes subagentStatusLine; =false removes it)")
 	return cmd
 }
 
@@ -36,8 +35,8 @@ func newUninstallCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "uninstall",
 		Short: "Remove ccstatus from Claude Code settings",
-		Long: "Remove the statusLine and subagentStatusLine blocks that run ccstatus from Claude Code's\n" +
-			"settings.json. Blocks that run another command are left untouched.",
+		Long: "Remove the statusLine block that runs ccstatus from Claude Code's settings.json, and the\n" +
+			"subagentStatusLine block earlier versions wrote. Blocks that run another command are left untouched.",
 		RunE: runUninstall,
 	}
 }
@@ -58,10 +57,6 @@ func runInstall(cmd *cobra.Command, _ []string) error {
 		v, _ := cmd.Flags().GetBool("hide-vim-indicator")
 		opts.HideVimMode = &v
 	}
-	if cmd.Flags().Changed("subagent") {
-		v, _ := cmd.Flags().GetBool("subagent")
-		opts.Subagent = &v
-	}
 
 	res, err := claude.Install(opts)
 	if err != nil {
@@ -69,6 +64,11 @@ func runInstall(cmd *cobra.Command, _ []string) error {
 	}
 	stderr := cmd.ErrOrStderr()
 	fmt.Fprintf(stderr, "ccstatus installed successfully: %s\n", res.Path)
+	if res.RemovedSubagent {
+		fmt.Fprintln(stderr, "Removed the subagentStatusLine block, which Claude Code has deprecated.\n"+
+			"For subagent rows, install the ccstatus-agents mod:\n"+
+			"  claude plugin install ccstatus-agents --marketplace moonD4rk/ccstatus")
+	}
 	if res.Command == claude.Command {
 		warnIfNotOnPath(stderr, res.Path)
 	}

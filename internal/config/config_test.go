@@ -52,16 +52,6 @@ func TestDefaultSettings(t *testing.T) {
 	assert.Equal(t, "session-clock", s.Lines[1][4].Type)
 	assert.Equal(t, "session-name", s.Lines[1][6].Type)
 	assert.Equal(t, 30, s.Lines[1][6].MaxWidth)
-
-	// Subagent row: name status elapsed | model · effort tokens context% sparkline | label
-	require.Len(t, s.SubagentLine, 11)
-	assert.Equal(t, "task-name", s.SubagentLine[0].Type)
-	assert.Equal(t, "task-effort", s.SubagentLine[5].Type)
-	assert.Equal(t, "task-context", s.SubagentLine[7].Type)
-	assert.Equal(t, "brightBlack", s.SubagentLine[7].Color)
-	assert.Equal(t, []Threshold{{GTE: 30, Color: "white"}, {GTE: 60, Color: "yellow"}, {GTE: 90, Color: "red"}},
-		s.SubagentLine[7].Thresholds)
-	assert.Equal(t, "task-label", s.SubagentLine[10].Type)
 }
 
 func TestLoadMissingFile(t *testing.T) {
@@ -158,33 +148,6 @@ func TestParseMergesDefaults(t *testing.T) {
 		s, err := Parse([]byte(`{"lines":[]}`))
 		require.NoError(t, err)
 		assert.Empty(t, s.Lines)
-	})
-
-	t.Run("subagentLine defaults the same way", func(t *testing.T) {
-		s, err := Parse([]byte(`{"lines":[]}`))
-		require.NoError(t, err)
-		assert.Equal(t, DefaultSettings().SubagentLine, s.SubagentLine)
-
-		s, err = Parse([]byte(`{"subagentLine":[{"type":"task-name"}]}`))
-		require.NoError(t, err)
-		assert.Equal(t, []WidgetItem{{Type: "task-name"}}, s.SubagentLine)
-
-		s, err = Parse([]byte(`{"subagentLine":[]}`))
-		require.NoError(t, err)
-		assert.Empty(t, s.SubagentLine)
-	})
-
-	t.Run("subagentHideStatuses hides nothing unless set", func(t *testing.T) {
-		s, err := Parse([]byte(`{}`))
-		require.NoError(t, err)
-		assert.Empty(t, s.SubagentHideStatuses)
-
-		s, err = Parse([]byte(`{"subagentHideStatuses":["completed","killed"]}`))
-		require.NoError(t, err)
-		assert.Equal(t, []string{"completed", "killed"}, s.SubagentHideStatuses)
-
-		_, err = Parse([]byte(`{"subagentHideStatuses":"completed"}`))
-		require.Error(t, err)
 	})
 }
 
@@ -291,7 +254,6 @@ func TestSaveKeepsExplicitEmpties(t *testing.T) {
 	s.DefaultPadding = ""
 	s.DefaultSeparator = ""
 	s.Lines = [][]WidgetItem{}
-	s.SubagentLine = []WidgetItem{}
 	require.NoError(t, Save(&s))
 
 	loaded, err := Load()

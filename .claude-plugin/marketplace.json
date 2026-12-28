@@ -1,0 +1,12 @@
+{
+  "name": "ccstatus",
+  "description": "Claude Code mods that go with ccstatus",
+  "owner": { "name": "moonD4rk" },
+  "plugins": [
+    {
+      "name": "ccstatus-agents",
+      "source": "./mods/ccstatus-agents",
+      "description": "Draws the rows of Claude Code's agent panel with each agent's model, effort, tokens, context and cost"
+    }
+  ]
+}

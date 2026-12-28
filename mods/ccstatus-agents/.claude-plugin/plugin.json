@@ -1,0 +1,10 @@
+{
+  "name": "ccstatus-agents",
+  "version": "0.1.0",
+  "description": "Draws the rows of Claude Code's agent panel with each agent's model, effort, tokens, context and cost",
+  "author": { "name": "moonD4rk" },
+  "homepage": "https://github.com/moonD4rk/ccstatus/tree/main/mods/ccstatus-agents",
+  "repository": "https://github.com/moonD4rk/ccstatus",
+  "license": "Apache-2.0",
+  "engines": { "claude-code": ">=2.1.326" }
+}

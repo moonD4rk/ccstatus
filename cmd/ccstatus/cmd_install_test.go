@@ -140,12 +140,48 @@ func TestInstallWarnsWhenNotOnPath(t *testing.T) {
 		settings := filepath.Join(claudeDir, "settings.json")
 		require.NoError(t, os.WriteFile(settings, []byte(`{"statusLine": {"type": "command", "command": "`+bin+` dump"}}`), 0o600))
 
-		_, errOut, err := execRoot(t, "", "install", "--subagent")
+		_, errOut, err := execRoot(t, "", "install")
 		require.NoError(t, err)
 		assert.NotContains(t, errOut, warning)
 		data, err := os.ReadFile(settings)
 		require.NoError(t, err)
 		assert.Contains(t, string(data), `"command": "`+bin+`"`)
-		assert.Contains(t, string(data), `"command": "`+bin+` subagent"`)
 	})
+}
+
+func TestInstallEndsSubagentRows(t *testing.T) {
+	const notice = "Removed the subagentStatusLine block"
+	dir := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", dir)
+	path := filepath.Join(dir, "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{
+  "statusLine": {"type": "command", "command": "ccstatus"},
+  "subagentStatusLine": {"type": "command", "command": "ccstatus subagent"}
+}`), 0o600))
+
+	_, errOut, err := execRoot(t, "", "install")
+	require.NoError(t, err)
+	assert.Contains(t, errOut, notice)
+	assert.Contains(t, errOut, "claude plugin install ccstatus-agents --marketplace moonD4rk/ccstatus")
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.NotContains(t, string(data), "subagentStatusLine")
+
+	_, errOut, err = execRoot(t, "", "install")
+	require.NoError(t, err)
+	assert.NotContains(t, errOut, notice, "nothing left to remove")
+}
+
+func TestUninstallReport(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	_, _, err := execRoot(t, "", "install")
+	require.NoError(t, err)
+
+	_, errOut, err := execRoot(t, "", "uninstall")
+	require.NoError(t, err)
+	assert.Contains(t, errOut, "ccstatus uninstalled (statusLine)")
+
+	_, errOut, err = execRoot(t, "", "uninstall")
+	require.NoError(t, err)
+	assert.Contains(t, errOut, "ccstatus is not installed")
 }

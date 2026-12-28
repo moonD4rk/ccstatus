@@ -52,7 +52,7 @@ func TestFlexSeparatorLayout(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := RenderRow(tt.items, &settings, widget.RenderContext{Data: &status.Session{}}, tt.width)
+			got := RenderLine(tt.items, &settings, widget.RenderContext{Data: &status.Session{}, TerminalWidth: tt.width})
 			assert.Equal(t, tt.want, color.StripANSI(got))
 			if tt.width > 0 {
 				assert.LessOrEqual(t, color.VisibleWidth(got), tt.width)
@@ -64,7 +64,7 @@ func TestFlexSeparatorLayout(t *testing.T) {
 func TestRowWidthIsCapped(t *testing.T) {
 	settings := config.Settings{ColorLevel: 0, DefaultPadding: " "}
 	items := []config.WidgetItem{text("L"), {Type: "flex-separator"}, text("R")}
-	got := RenderRow(items, &settings, widget.RenderContext{Data: &status.Session{}}, 1<<40)
+	got := RenderLine(items, &settings, widget.RenderContext{Data: &status.Session{}, TerminalWidth: 1 << 40})
 	assert.Equal(t, maxRowWidth, color.VisibleWidth(got))
 }
 
