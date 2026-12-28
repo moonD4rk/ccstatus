@@ -2,44 +2,25 @@ package widget
 
 import (
 	"github.com/moond4rk/ccstatus/internal/config"
-	"github.com/moond4rk/ccstatus/internal/status"
 )
 
 // GitWorktreeWidget displays the current git worktree name.
 type GitWorktreeWidget struct{}
 
 // Render returns the worktree name if in a linked worktree, empty otherwise.
-// Source order: workspace.git_worktree (any linked worktree), worktree.name
-// (--worktree sessions only), then `git rev-parse --absolute-git-dir` for
-// Claude Code versions whose payload cannot be trusted to name the worktree.
+// workspace.git_worktree covers every linked git worktree; worktree.name also
+// names a worktree session whose directory a hook created without git.
 func (w *GitWorktreeWidget) Render(_ *config.WidgetItem, ctx RenderContext, _ *config.Settings) string {
-	if name, ok := worktreeFromJSON(ctx.Data); ok {
-		return name
+	if ctx.Data == nil {
+		return ""
 	}
-	return ctx.Git.Worktree()
-}
-
-func (w *GitWorktreeWidget) gitFacts(ctx RenderContext) []gitFact {
-	if _, ok := worktreeFromJSON(ctx.Data); ok {
-		return nil
+	if ws := ctx.Data.Workspace; ws != nil && ws.GitWorktree != "" {
+		return ws.GitWorktree
 	}
-	return []gitFact{factWorktree}
-}
-
-// worktreeFromJSON returns the worktree name from the payload and whether the
-// payload settles the question. Claude Code v2.1.98+ sets workspace.git_worktree
-// whenever the directory is inside a linked worktree, so its absence means none.
-func worktreeFromJSON(data *status.Session) (string, bool) {
-	if data == nil {
-		return "", false
+	if wt := ctx.Data.Worktree; wt != nil {
+		return wt.Name
 	}
-	if data.Workspace != nil && data.Workspace.GitWorktree != "" {
-		return data.Workspace.GitWorktree, true
-	}
-	if data.Worktree != nil && data.Worktree.Name != "" {
-		return data.Worktree.Name, true
-	}
-	return "", data.VersionAtLeast(2, 1, 98)
+	return ""
 }
 
 // DefaultColor returns the default foreground color.

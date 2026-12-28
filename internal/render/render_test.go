@@ -30,7 +30,7 @@ func TestRenderLine(t *testing.T) {
 			},
 			settings: config.Settings{ColorLevel: 2, DefaultPadding: " "},
 			data: &status.Session{
-				Model: status.ModelField{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
+				Model: status.Model{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
 			},
 			check: func(t *testing.T, result string) {
 				t.Helper()
@@ -47,7 +47,7 @@ func TestRenderLine(t *testing.T) {
 			},
 			settings: config.Settings{ColorLevel: 2, DefaultSeparator: "|", DefaultPadding: " "},
 			data: &status.Session{
-				Model:   status.ModelField{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
+				Model:   status.Model{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
 				Version: "1.0.80",
 			},
 			check: func(t *testing.T, result string) {
@@ -67,7 +67,7 @@ func TestRenderLine(t *testing.T) {
 			},
 			settings: config.Settings{ColorLevel: 2, DefaultSeparator: "|", DefaultPadding: " "},
 			data: &status.Session{
-				Model: status.ModelField{DisplayName: "Sonnet"},
+				Model: status.Model{DisplayName: "Sonnet"},
 			},
 			check: func(t *testing.T, result string) {
 				t.Helper()
@@ -96,7 +96,7 @@ func TestRenderLine(t *testing.T) {
 			},
 			settings: config.Settings{ColorLevel: 0, DefaultPadding: " "},
 			data: &status.Session{
-				Model: status.ModelField{DisplayName: "Sonnet"},
+				Model: status.Model{DisplayName: "Sonnet"},
 			},
 			check: func(t *testing.T, result string) {
 				t.Helper()
@@ -112,7 +112,7 @@ func TestRenderLine(t *testing.T) {
 			},
 			settings: config.Settings{ColorLevel: 2, DefaultSeparator: "|", DefaultPadding: " "},
 			data: &status.Session{
-				Model: status.ModelField{DisplayName: "Sonnet"},
+				Model: status.Model{DisplayName: "Sonnet"},
 			},
 			check: func(t *testing.T, result string) {
 				t.Helper()
@@ -137,7 +137,7 @@ func TestRenderLine(t *testing.T) {
 		{
 			name: "token widgets render formatted values with default prefix",
 			items: []config.WidgetItem{
-				{Type: "tokens-input"},
+				{Type: "context-length"},
 				{Type: "separator"},
 				{Type: "context-percentage"},
 			},
@@ -150,7 +150,7 @@ func TestRenderLine(t *testing.T) {
 			},
 			check: func(t *testing.T, result string) {
 				t.Helper()
-				assert.Equal(t, "In: 50.0k | Ctx: 25%", result)
+				assert.Equal(t, "CtxLen: 50.0k | Ctx: 25%", result)
 			},
 		},
 		{
@@ -172,7 +172,7 @@ func TestRenderLine(t *testing.T) {
 		{
 			name: "widget with suffix and default prefix",
 			items: []config.WidgetItem{
-				{Type: "tokens-input", Suffix: " tok"},
+				{Type: "context-length", Suffix: " tok"},
 			},
 			settings: config.Settings{ColorLevel: 0, DefaultPadding: " "},
 			data: &status.Session{
@@ -182,14 +182,14 @@ func TestRenderLine(t *testing.T) {
 			},
 			check: func(t *testing.T, result string) {
 				t.Helper()
-				assert.Equal(t, "In: 50.0k tok", result)
+				assert.Equal(t, "CtxLen: 50.0k tok", result)
 			},
 		},
 		{
 			name: "an empty prefix removes the default prefix",
 			items: []config.WidgetItem{
 				{Type: "context-percentage", Prefix: new("")},
-				{Type: "tokens-input", Prefix: new(""), Suffix: " in"},
+				{Type: "context-length", Prefix: new(""), Suffix: " in"},
 			},
 			settings: config.Settings{ColorLevel: 0, DefaultPadding: " "},
 			data: &status.Session{
@@ -206,7 +206,7 @@ func TestRenderLine(t *testing.T) {
 		{
 			name: "user prefix overrides default prefix",
 			items: []config.WidgetItem{
-				{Type: "tokens-input", Prefix: new("Input: "), Suffix: " tokens"},
+				{Type: "context-length", Prefix: new("Input: "), Suffix: " tokens"},
 			},
 			settings: config.Settings{ColorLevel: 0, DefaultPadding: " "},
 			data: &status.Session{

@@ -10,6 +10,27 @@ import (
 // and ok=true means the value is valid even if 0 (widget shown as "0%").
 type percentageExtractor func(data *status.Session) (float64, bool)
 
+func usedPercentage(data *status.Session) (float64, bool) {
+	if data.ContextWindow == nil || data.ContextWindow.UsedPercentage == nil {
+		return 0, false
+	}
+	return *data.ContextWindow.UsedPercentage, true
+}
+
+func remainingPercentage(data *status.Session) (float64, bool) {
+	if data.ContextWindow == nil || data.ContextWindow.RemainingPercentage == nil {
+		return 0, false
+	}
+	return *data.ContextWindow.RemainingPercentage, true
+}
+
+func cacheHitRate(data *status.Session) (float64, bool) {
+	if data.PromptCache == nil || data.PromptCache.HitRatio == nil {
+		return 0, false
+	}
+	return *data.PromptCache.HitRatio * 100, true
+}
+
 // percentageWidget is a generic widget that displays a formatted percentage.
 type percentageWidget struct {
 	extract       percentageExtractor

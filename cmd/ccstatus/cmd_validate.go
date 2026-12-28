@@ -105,7 +105,9 @@ func itemProblems(loc string, item *config.WidgetItem) []string {
 		return append(problems, loc+": missing widget type")
 	case widget.Get(item.Type) == nil:
 		hint := ""
-		if match := nearest(item.Type, widget.Types()); match != "" {
+		if replacement := removedWidgets[item.Type]; replacement != "" {
+			hint = fmt.Sprintf(" (replaced by %q)", replacement)
+		} else if match := nearest(item.Type, widget.Types()); match != "" {
 			hint = fmt.Sprintf(" (did you mean %q?)", match)
 		}
 		return append(problems, fmt.Sprintf("%s: unknown widget type %q%s", loc, item.Type, hint))

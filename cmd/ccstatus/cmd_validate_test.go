@@ -81,6 +81,19 @@ func TestValidate(t *testing.T) {
 		}, problemLines(errOut))
 	})
 
+	t.Run("a removed widget type names its replacement", func(t *testing.T) {
+		saveConfigWithLines(t, [][]config.WidgetItem{{
+			{Type: "context-percentage-usable"}, {Type: "tokens-input"}, {Type: "current-usage-output"},
+		}})
+		_, errOut, err := execValidate(t)
+		require.Error(t, err)
+		assert.Equal(t, []string{
+			`line 1 widget 1: unknown widget type "context-percentage-usable" (replaced by "context-percentage")`,
+			`line 1 widget 2: unknown widget type "tokens-input" (replaced by "context-length")`,
+			`line 1 widget 3: unknown widget type "current-usage-output" (replaced by "tokens-output")`,
+		}, problemLines(errOut))
+	})
+
 	t.Run("colors are names, hex triplets or palette indexes", func(t *testing.T) {
 		saveConfigWithLines(t, [][]config.WidgetItem{{
 			{Type: "model", Color: "chartreuse"},
@@ -135,7 +148,7 @@ func TestValidate(t *testing.T) {
 		_, errOut, err := execValidate(t)
 		require.Error(t, err)
 		assert.Equal(t, []string{
-			`line 1 widget 1: invalid display "bars" (want one of percent, bar, reset, full)`,
+			`line 1 widget 1: invalid display "bars" (want one of percent, bar, reset, full, forecast)`,
 			"line 1 widget 2: model has no display modes",
 			`line 1 widget 3: invalid display "progress" (want one of time, bar, percent)`,
 		}, problemLines(errOut))

@@ -53,9 +53,7 @@
                 "cache-hit-rate",
                 "context-length",
                 "context-percentage",
-                "context-percentage-usable",
                 "current-usage-input",
-                "current-usage-output",
                 "current-working-dir",
                 "custom-command",
                 "custom-text",
@@ -89,7 +87,6 @@
                 "terminal-width",
                 "thinking",
                 "tokens-cached",
-                "tokens-input",
                 "tokens-output",
                 "tokens-total",
                 "transcript-path",
@@ -102,12 +99,10 @@
                 "Total API response time. Default color: white. Default prefix: \"API: \".",
                 "Time into the 5-hour rate-limit window. Default color: white. Default prefix: \"Block: \".",
                 "Cache creation input token count. Default color: white. Default prefix: \"CacheW: \".",
-                "Session prompt cache hit ratio (falls back to the last request's cache reads). Default color: cyan. Default prefix: \"Cache: \".",
-                "Context window usage in tokens. Default color: white. Default prefix: \"CtxLen: \".",
-                "Context usage as percentage of max window. Default color: white. Default prefix: \"Ctx: \".",
-                "Context usage as % of the usable window (heuristic: 80% of max, leaving auto-compact headroom). Default color: white. Default prefix: \"Usable: \".",
-                "Current round input token count. Default color: white. Default prefix: \"CurIn: \".",
-                "Current round output token count. Default color: white. Default prefix: \"CurOut: \".",
+                "Session prompt cache hit ratio. Default color: cyan. Default prefix: \"Cache: \".",
+                "Tokens in the context window (input, cache reads and writes). Default color: white. Default prefix: \"CtxLen: \".",
+                "Context usage as % of the auto-compact window. Default color: white. Default prefix: \"Ctx: \".",
+                "Input tokens of the last request that missed the cache. Default color: white. Default prefix: \"CurIn: \".",
                 "Current working directory. Default color: blue.",
                 "Output from a shell command. Default color: white.",
                 "User-defined static text. Default color: white.",
@@ -125,11 +120,11 @@
                 "Current output style name. Default color: white. Default prefix: \"Style: \".",
                 "Open PR (#N) or GitLab merge request (!N) and review state. Default color: cyan.",
                 "Project root directory. Default color: blue.",
-                "Prompt cache warm/cold with time left, hit ratio, or misses. Default color: green. Default prefix: \"Cache: \".",
+                "Prompt cache: time left while warm, tokens to recache once cold, hit ratio, or misses. Default color: green. Default prefix: \"Cache: \".",
                 "5-hour rate-limit usage. Default color: yellow. Default prefix: \"5h limit: \".",
                 "7-day rate-limit usage. Default color: yellow. Default prefix: \"7d limit: \".",
                 "Combined 5h/7d rate-limit usage and gateway spend limit. Default color: yellow. Default prefix: \"Limit \".",
-                "Remaining context window percentage. Default color: white. Default prefix: \"Rem: \".",
+                "Context left in the auto-compact window, in %. Default color: white. Default prefix: \"Rem: \".",
                 "Repository owner/name from the origin remote, linked to its web page. Default color: blue.",
                 "Visual separator between widgets. Default color: white.",
                 "Session duration. Default color: white. Default prefix: \"Session: \".",
@@ -141,7 +136,6 @@
                 "Line width in columns: the terminal width minus the margin setting. Default color: white.",
                 "Extended thinking indicator. Default color: magenta. Default prefix: \"Think: \".",
                 "Cached token count. Default color: white. Default prefix: \"Cached: \".",
-                "Input tokens currently in context (includes cache reads/writes). Default color: white. Default prefix: \"In: \".",
                 "Output tokens from the most recent API response. Default color: white. Default prefix: \"Out: \".",
                 "Total tokens currently in the context window (input + output). Default color: white. Default prefix: \"Total: \".",
                 "Transcript file path. Default color: white.",
@@ -305,12 +299,8 @@
               "type": {
                 "enum": [
                   "cache-creation",
-                  "context-length",
                   "current-usage-input",
-                  "current-usage-output",
-                  "rate-limits",
                   "tokens-cached",
-                  "tokens-input",
                   "tokens-output",
                   "tokens-total"
                 ]
@@ -342,7 +332,6 @@
                 "enum": [
                   "cache-hit-rate",
                   "context-percentage",
-                  "context-percentage-usable",
                   "remaining-percentage"
                 ]
               }
@@ -364,6 +353,40 @@
                 ]
               },
               "preserveColors": false,
+              "timeout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "context-length"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "barWidth": false,
+              "character": false,
+              "commandPath": false,
+              "customText": false,
+              "display": {
+                "default": "tokens",
+                "enum": [
+                  "tokens",
+                  "window"
+                ]
+              },
+              "preserveColors": false,
+              "rawValue": {
+                "const": false
+              },
               "timeout": false
             }
           }
@@ -512,10 +535,45 @@
                   "percent",
                   "bar",
                   "reset",
-                  "full"
+                  "full",
+                  "forecast"
                 ]
               },
               "preserveColors": false,
+              "timeout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "rate-limits"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "barWidth": false,
+              "character": false,
+              "commandPath": false,
+              "customText": false,
+              "display": {
+                "default": "percent",
+                "enum": [
+                  "percent",
+                  "forecast"
+                ]
+              },
+              "preserveColors": false,
+              "rawValue": {
+                "const": false
+              },
               "timeout": false
             }
           }

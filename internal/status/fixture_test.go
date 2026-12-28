@@ -86,8 +86,6 @@ func leafPaths(prefix string, v any, out map[string]bool) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func TestIsMergeRequest(t *testing.T) {
 	var none *PRInfo
 	assert.False(t, none.IsMergeRequest())

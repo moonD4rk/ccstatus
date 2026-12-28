@@ -27,9 +27,9 @@ func TestDefaultSettings(t *testing.T) {
 	assert.Equal(t, "effort", s.Lines[0][1].Type)
 	assert.Equal(t, "fast-mode", s.Lines[0][3].Type)
 	assert.Equal(t, "context-percentage", s.Lines[0][5].Type)
-	usage := []Threshold{{GTE: 30, Color: "white"}, {GTE: 60, Color: "yellow"}, {GTE: 90, Color: "red"}}
 	assert.Equal(t, "brightBlack", s.Lines[0][5].Color)
-	assert.Equal(t, usage, s.Lines[0][5].Thresholds)
+	assert.Equal(t, []Threshold{{GTE: 50, Color: "white"}, {GTE: 70, Color: "yellow"}, {GTE: 80, Color: "red"}},
+		s.Lines[0][5].Thresholds)
 	assert.Equal(t, "git-branch", s.Lines[0][7].Type)
 	assert.Equal(t, "git-worktree", s.Lines[0][8].Type)
 	assert.Equal(t, "lines-added", s.Lines[0][10].Type)
@@ -59,7 +59,8 @@ func TestDefaultSettings(t *testing.T) {
 	assert.Equal(t, "task-effort", s.SubagentLine[5].Type)
 	assert.Equal(t, "task-context", s.SubagentLine[7].Type)
 	assert.Equal(t, "brightBlack", s.SubagentLine[7].Color)
-	assert.Equal(t, usage, s.SubagentLine[7].Thresholds)
+	assert.Equal(t, []Threshold{{GTE: 30, Color: "white"}, {GTE: 60, Color: "yellow"}, {GTE: 90, Color: "red"}},
+		s.SubagentLine[7].Thresholds)
 	assert.Equal(t, "task-label", s.SubagentLine[10].Type)
 }
 

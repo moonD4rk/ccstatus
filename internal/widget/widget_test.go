@@ -18,16 +18,14 @@ import (
 // fakeGit is a deterministic GitProvider so git widgets can be asserted exactly
 // without depending on the working tree the test happens to run in.
 type fakeGit struct {
-	branch   string
-	changes  int
-	diff     git.DiffStat
-	worktree string
+	branch  string
+	changes int
+	diff    git.DiffStat
 }
 
 func (f fakeGit) Branch() string     { return f.branch }
 func (f fakeGit) Changes() int       { return f.changes }
 func (f fakeGit) Diff() git.DiffStat { return f.diff }
-func (f fakeGit) Worktree() string   { return f.worktree }
 
 // gitCtx builds a RenderContext whose git accessors return p's fixed values.
 func gitCtx(p GitProvider) RenderContext {
@@ -47,13 +45,11 @@ func TestGet(t *testing.T) {
 		{"git-branch", false},
 		{"custom-text", false},
 		{"separator", false},
-		{"tokens-input", false},
 		{"tokens-output", false},
 		{"tokens-cached", false},
 		{"tokens-total", false},
 		{"context-length", false},
 		{"context-percentage", false},
-		{"context-percentage-usable", false},
 		{"flex-separator", false},
 		{"git-changes", false},
 		{"current-working-dir", false},
@@ -68,7 +64,6 @@ func TestGet(t *testing.T) {
 		{"project-dir", false},
 		{"transcript-path", false},
 		{"current-usage-input", false},
-		{"current-usage-output", false},
 		{"cache-creation", false},
 		{"output-style", false},
 		{"session-id", false},
@@ -116,7 +111,7 @@ func TestModelWidget(t *testing.T) {
 			name: "display name",
 			item: config.WidgetItem{Type: "model"},
 			data: &status.Session{
-				Model: status.ModelField{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
+				Model: status.Model{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
 			},
 			expected: "Sonnet",
 		},
@@ -124,7 +119,7 @@ func TestModelWidget(t *testing.T) {
 			name: "raw value returns ID",
 			item: config.WidgetItem{Type: "model", RawValue: true},
 			data: &status.Session{
-				Model: status.ModelField{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
+				Model: status.Model{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"},
 			},
 			expected: "claude-sonnet-4-5",
 		},
@@ -132,7 +127,7 @@ func TestModelWidget(t *testing.T) {
 			name: "fallback to ID when no display name",
 			item: config.WidgetItem{Type: "model"},
 			data: &status.Session{
-				Model: status.ModelField{ID: "custom-model"},
+				Model: status.Model{ID: "custom-model"},
 			},
 			expected: "custom-model",
 		},
@@ -228,27 +223,6 @@ func TestTokenWidgets(t *testing.T) {
 	settings := config.DefaultSettings()
 	item := config.WidgetItem{}
 
-	t.Run("tokens-input formats input tokens", func(t *testing.T) {
-		w := Get("tokens-input")
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{TotalInputTokens: intPtr(50_000)},
-		}}
-		assert.Equal(t, "50.0k", w.Render(&item, ctx, &settings))
-		assert.Equal(t, defaultDimColor, w.DefaultColor())
-	})
-
-	t.Run("tokens-input nil context window", func(t *testing.T) {
-		w := Get("tokens-input")
-		ctx := RenderContext{Data: &status.Session{}}
-		assert.Empty(t, w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("tokens-input nil data", func(t *testing.T) {
-		w := Get("tokens-input")
-		ctx := RenderContext{Data: nil}
-		assert.Empty(t, w.Render(&item, ctx, &settings))
-	})
-
 	t.Run("tokens-output formats output tokens", func(t *testing.T) {
 		w := Get("tokens-output")
 		ctx := RenderContext{Data: &status.Session{
@@ -325,38 +299,38 @@ func TestTokenWidgets(t *testing.T) {
 }
 
 func TestContextLengthWidget(t *testing.T) {
-	w := &ContextLengthWidget{}
+	w := Get("context-length")
 	settings := config.DefaultSettings()
-	item := config.WidgetItem{}
 
-	t.Run("formats context length", func(t *testing.T) {
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				CurrentUsage: &status.CurrentUsage{
-					InputTokens:              40_000,
-					CacheCreationInputTokens: 5000,
-					CacheReadInputTokens:     5000,
-				},
-			},
-		}}
-		assert.Equal(t, "50.0k", w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("zero returns empty", func(t *testing.T) {
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				CurrentUsage: &status.CurrentUsage{},
-			},
-		}}
-		assert.Empty(t, w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("nil data returns empty", func(t *testing.T) {
-		ctx := RenderContext{Data: nil}
-		assert.Empty(t, w.Render(&item, ctx, &settings))
-	})
+	tests := []struct {
+		name string
+		data *status.Session
+		item config.WidgetItem
+		want string
+	}{
+		{"tokens", contextTokens(46_440, 1_000_000), config.WidgetItem{}, "46.4k"},
+		{"window", contextTokens(46_440, 1_000_000), displayItem("window"), "46.4k/1M"},
+		{"a smaller window", contextTokens(160_000, 200_000), displayItem("window"), "160.0k/200k"},
+		{
+			"window of unknown size", &status.Session{ContextWindow: &status.ContextWindow{TotalInputTokens: intPtr(500)}},
+			displayItem("window"), "500",
+		},
+		{"nothing in context yet", contextTokens(0, 1_000_000), displayItem("window"), ""},
+		{"no context window", &status.Session{}, config.WidgetItem{}, ""},
+		{"nil data", nil, displayItem("window"), ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, w.Render(&tt.item, RenderContext{Data: tt.data}, &settings))
+		})
+	}
 
 	assert.Equal(t, "white", w.DefaultColor())
+}
+
+// contextTokens is a session with the given tokens in a model's context window.
+func contextTokens(tokens, window int) *status.Session {
+	return &status.Session{ContextWindow: &status.ContextWindow{TotalInputTokens: &tokens, ContextWindowSize: &window}}
 }
 
 func TestContextPercentageWidget(t *testing.T) {
@@ -391,58 +365,6 @@ func TestContextPercentageWidget(t *testing.T) {
 			ContextWindow: &status.ContextWindow{UsedPercentage: floatPtr(0)},
 		}}
 		assert.Equal(t, "0%", w.Render(&item, ctx, &settings))
-	})
-}
-
-func TestContextPercentageUsableWidget(t *testing.T) {
-	w := &ContextPercentageUsableWidget{}
-	settings := config.DefaultSettings()
-
-	t.Run("percentage of usable window", func(t *testing.T) {
-		item := config.WidgetItem{}
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				ContextWindowSize: intPtr(200_000),
-				CurrentUsage: &status.CurrentUsage{
-					InputTokens: 80_000,
-				},
-			},
-		}}
-		// usable = 160_000, pct = 80000/160000*100 = 50%
-		assert.Equal(t, "50%", w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("raw value", func(t *testing.T) {
-		item := config.WidgetItem{RawValue: true}
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				ContextWindowSize: intPtr(200_000),
-				CurrentUsage: &status.CurrentUsage{
-					InputTokens: 80_000,
-				},
-			},
-		}}
-		assert.Equal(t, "50.0", w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("capped at 100", func(t *testing.T) {
-		item := config.WidgetItem{}
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				ContextWindowSize: intPtr(200_000),
-				CurrentUsage: &status.CurrentUsage{
-					InputTokens: 200_000,
-				},
-			},
-		}}
-		// usable = 160_000, pct = 200000/160000*100 = 125% -> capped to 100
-		assert.Equal(t, "100%", w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("nil data returns empty", func(t *testing.T) {
-		item := config.WidgetItem{}
-		ctx := RenderContext{Data: nil}
-		assert.Empty(t, w.Render(&item, ctx, &settings))
 	})
 }
 
@@ -773,7 +695,7 @@ func TestTypes(t *testing.T) {
 	for _, want := range []string{
 		"model",
 		"separator",
-		"tokens-input",
+		"context-length",
 		"context-percentage",
 		"flex-separator",
 		"git-changes",
@@ -791,7 +713,6 @@ func TestTypes(t *testing.T) {
 		"project-dir",
 		"transcript-path",
 		"current-usage-input",
-		"current-usage-output",
 		"cache-creation",
 		"output-style",
 		"session-id",
@@ -827,7 +748,7 @@ func TestTypes(t *testing.T) {
 	} {
 		assert.Contains(t, types, want)
 	}
-	assert.Len(t, types, 61)
+	assert.Len(t, types, 58)
 }
 
 func TestRemainingPercentageWidget(t *testing.T) {
@@ -877,32 +798,14 @@ func TestCacheHitRateWidget(t *testing.T) {
 	w := Get("cache-hit-rate")
 	settings := config.DefaultSettings()
 
-	t.Run("high cache hit", func(t *testing.T) {
-		item := config.WidgetItem{}
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				CurrentUsage: &status.CurrentUsage{
-					InputTokens:              2000,
-					CacheCreationInputTokens: 1000,
-					CacheReadInputTokens:     7000,
-				},
-			},
-		}}
-		assert.Equal(t, "70%", w.Render(&item, ctx, &settings))
-	})
+	for ratio, want := range map[float64]string{0.8044: "80%", 0: "0%", 1: "100%"} {
+		ctx := RenderContext{Data: &status.Session{PromptCache: &status.PromptCache{HitRatio: &ratio}}}
+		assert.Equal(t, want, w.Render(&config.WidgetItem{}, ctx, &settings))
+	}
 
-	t.Run("zero cache hits with data shows 0%", func(t *testing.T) {
-		item := config.WidgetItem{}
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				CurrentUsage: &status.CurrentUsage{
-					InputTokens:              5000,
-					CacheCreationInputTokens: 3000,
-					CacheReadInputTokens:     0,
-				},
-			},
-		}}
-		assert.Equal(t, "0%", w.Render(&item, ctx, &settings))
+	t.Run("null until the session has input tokens", func(t *testing.T) {
+		ctx := RenderContext{Data: &status.Session{PromptCache: &status.PromptCache{}}}
+		assert.Empty(t, w.Render(&config.WidgetItem{}, ctx, &settings))
 	})
 
 	t.Run("no data returns empty", func(t *testing.T) {
@@ -1088,26 +991,6 @@ func TestCurrentUsageTokenWidgets(t *testing.T) {
 	t.Run("current-usage-input nil data", func(t *testing.T) {
 		w := Get("current-usage-input")
 		ctx := RenderContext{Data: nil}
-		assert.Empty(t, w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("current-usage-output formats tokens", func(t *testing.T) {
-		w := Get("current-usage-output")
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				CurrentUsage: &status.CurrentUsage{OutputTokens: 1200},
-			},
-		}}
-		assert.Equal(t, "1.2k", w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("current-usage-output zero returns empty", func(t *testing.T) {
-		w := Get("current-usage-output")
-		ctx := RenderContext{Data: &status.Session{
-			ContextWindow: &status.ContextWindow{
-				CurrentUsage: &status.CurrentUsage{OutputTokens: 0},
-			},
-		}}
 		assert.Empty(t, w.Render(&item, ctx, &settings))
 	})
 
@@ -1517,16 +1400,9 @@ func TestGitWorktreeWidget(t *testing.T) {
 		assert.Equal(t, "wt-tree", w.Render(&item, ctx, &settings))
 	})
 
-	t.Run("falls back to the git provider", func(t *testing.T) {
-		ctx := RenderContext{Data: &status.Session{}, Git: NewGitCacheWithProvider(fakeGit{worktree: "linked"})}
-		assert.Equal(t, "linked", w.Render(&item, ctx, &settings))
-	})
-
-	t.Run("nil data and nil git: empty, no panic", func(t *testing.T) {
-		ctx := RenderContext{Data: nil}
-		assert.NotPanics(t, func() {
-			assert.Empty(t, w.Render(&item, ctx, &settings))
-		})
+	t.Run("a payload without a worktree means none", func(t *testing.T) {
+		assert.Empty(t, w.Render(&item, gitCtx(fakeGit{branch: "main"}), &settings))
+		assert.Empty(t, w.Render(&item, RenderContext{Data: nil}, &settings))
 	})
 
 	assert.Equal(t, "magenta", w.DefaultColor())
@@ -1873,7 +1749,7 @@ func TestAllWidgetsNilDataSafe(t *testing.T) {
 func TestSupportsRawValue(t *testing.T) {
 	raw := []string{
 		"model", "session-cost", "session-clock", "session-id", "git-branch",
-		"context-percentage", "context-percentage-usable", "remaining-percentage", "cache-hit-rate", "prompt-cache",
+		"context-percentage", "remaining-percentage", "cache-hit-rate", "prompt-cache",
 		"api-duration", "current-working-dir", "project-dir", "transcript-path", "repo", "pr",
 		"rate-limit-5h", "rate-limit-7d", "spend-limit", "task-model", "task-context",
 	}
@@ -1886,7 +1762,7 @@ func TestSupportsRawValue(t *testing.T) {
 func TestDefaultPrefix(t *testing.T) {
 	tests := map[string]string{
 		"context-percentage": "Ctx: ",
-		"tokens-input":       "In: ",
+		"context-length":     "CtxLen: ",
 		"rate-limits":        "Limit ",
 		"block-timer":        "Block: ",
 		"effort":             "Effort: ",

@@ -19,7 +19,6 @@ type fuzzGit struct{ branch string }
 func (g fuzzGit) Branch() string   { return g.branch }
 func (fuzzGit) Changes() int       { return 3 }
 func (fuzzGit) Diff() git.DiffStat { return git.DiffStat{Added: 42, Removed: 7} }
-func (fuzzGit) Worktree() string   { return "wt" }
 
 // fuzzItems lays out every widget type that runs no command, with options
 // picked by the bits of layout and text as the free-form strings.
@@ -63,10 +62,10 @@ func FuzzRender(f *testing.F) {
 	now := time.Unix(1_800_000_000, 0)
 	f.Add(sample.StatusLine(now), sample.Subagent(now), uint64(0), 120, "· ")
 	f.Add(sample.StatusLine(now), sample.Subagent(now), ^uint64(0), 37, "\u26a0\ufe0f \U0001F468\u200d\U0001F469\u200d\U0001F467 中文")
-	f.Add([]byte(`{"model":"claude-opus-4-7[1m]","context_window":{"used_percentage":150,"current_usage":{}}}`),
+	f.Add([]byte(`{"model":{"id":"claude-opus-5-6"},"context_window":{"used_percentage":150,"total_input_tokens":-7,"context_window_size":999999}}`),
 		[]byte(`{"columns":20,"tasks":[{"id":"a","status":"running","startTime":-5,"tokenSamples":[9,1,1e9],"model":"claude-"}]}`),
 		uint64(0x5555_5555_5555_5555), 1, "\x1b]8;;https://example.com\x07link\x1b]8;;\x07")
-	f.Add([]byte(`{"rate_limits":{"five_hour":{"used_percentage":-3,"resets_at":1},"spend_limit":{"used_percentage":1e300}},"cost":{"total_duration_ms":-1}}`),
+	f.Add([]byte(`{"rate_limits":{"five_hour":{"used_percentage":-3,"resets_at":1},"seven_day":{"used_percentage":99,"resets_at":1800500000},"spend_limit":{"used_percentage":1e300}},"cost":{"total_duration_ms":-1}}`),
 		[]byte(`{"tasks":[{"id":"b","contextWindowSize":0,"tokenCount":-1,"effort":0}]}`), uint64(1)<<40, 0, "")
 
 	mainTypes := slices.DeleteFunc(widget.Types(), func(t string) bool {

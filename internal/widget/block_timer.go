@@ -7,8 +7,6 @@ import (
 	"github.com/moond4rk/ccstatus/internal/config"
 )
 
-const blockDuration = 5 * time.Hour
-
 // BlockTimerWidget displays how far the rolling 5-hour rate-limit window has
 // run. It is hidden without rate_limits data: on accounts with no subscription
 // limits, and before the first API response.
@@ -46,11 +44,11 @@ func (w *BlockTimerWidget) Value(_ *config.WidgetItem, ctx RenderContext) (float
 }
 
 func blockPercent(elapsed time.Duration) float64 {
-	return float64(elapsed) / float64(blockDuration) * 100
+	return float64(elapsed) / float64(fiveHourLength) * 100
 }
 
 // blockElapsed returns the time since the 5-hour window opened. The window ends
-// at rate_limits.five_hour.resets_at, so it opened blockDuration before that; a
+// at rate_limits.five_hour.resets_at, so it opened fiveHourLength before that; a
 // reset time already past means the window ran its full length. It reports
 // false when the reset time is unknown or further away than a whole window.
 func blockElapsed(ctx RenderContext) (time.Duration, bool) {
@@ -59,10 +57,10 @@ func blockElapsed(ctx RenderContext) (time.Duration, bool) {
 		return 0, false
 	}
 	left := max(time.Unix(*ctx.Data.RateLimits.FiveHour.ResetsAt, 0).Sub(ctx.now()), 0)
-	if left > blockDuration {
+	if left > fiveHourLength {
 		return 0, false
 	}
-	return blockDuration - left, true
+	return fiveHourLength - left, true
 }
 
 func formatBlockTime(elapsed time.Duration) string {

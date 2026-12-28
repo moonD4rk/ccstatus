@@ -54,22 +54,19 @@ type GitProvider interface {
 	Branch() string
 	Changes() int
 	Diff() git.DiffStat
-	Worktree() string
 }
 
 // GitCache memoizes GitProvider results for a single render cycle so each git
 // command runs at most once, even when prefetched concurrently. A nil cache
 // yields zero values.
 type GitCache struct {
-	provider     GitProvider
-	branchOnce   sync.Once
-	changesOnce  sync.Once
-	worktreeOnce sync.Once
-	diffOnce     sync.Once
-	branch       string
-	changes      int
-	worktree     string
-	diff         git.DiffStat
+	provider    GitProvider
+	branchOnce  sync.Once
+	changesOnce sync.Once
+	diffOnce    sync.Once
+	branch      string
+	changes     int
+	diff        git.DiffStat
 }
 
 // NewGitCache creates a cache whose git commands run in dir (empty = the
@@ -102,15 +99,6 @@ func (c *GitCache) Changes() int {
 	return c.changes
 }
 
-// Worktree returns the worktree name, caching the result.
-func (c *GitCache) Worktree() string {
-	if c == nil || c.provider == nil {
-		return ""
-	}
-	c.worktreeOnce.Do(func() { c.worktree = c.provider.Worktree() })
-	return c.worktree
-}
-
 // Diff returns the line-level diff stats, caching the result.
 func (c *GitCache) Diff() git.DiffStat {
 	if c == nil || c.provider == nil {
@@ -126,7 +114,6 @@ type gitFact int
 const (
 	factBranch gitFact = iota
 	factChanges
-	factWorktree
 	factDiff
 )
 
@@ -137,8 +124,6 @@ func (c *GitCache) load(f gitFact) {
 		c.Branch()
 	case factChanges:
 		c.Changes()
-	case factWorktree:
-		c.Worktree()
 	case factDiff:
 		c.Diff()
 	}
@@ -147,7 +132,7 @@ func (c *GitCache) load(f gitFact) {
 // gitWidget is implemented by widgets that read git state, so their lookups can
 // be prefetched before rendering.
 type gitWidget interface {
-	gitFacts(ctx RenderContext) []gitFact
+	gitFacts() []gitFact
 }
 
 // PrefetchGit runs the git lookups needed by the widgets in lines concurrently,
@@ -160,7 +145,7 @@ func PrefetchGit(lines [][]config.WidgetItem, ctx RenderContext) {
 	for _, line := range lines {
 		for i := range line {
 			if w, ok := Get(line[i].Type).(gitWidget); ok {
-				for _, f := range w.gitFacts(ctx) {
+				for _, f := range w.gitFacts() {
 					needed[f] = true
 				}
 			}
@@ -248,15 +233,8 @@ var registry = map[string]Widget{
 	"git-changes":  &GitChangesWidget{},
 	"git-worktree": &GitWorktreeWidget{},
 
-	// Token metrics. Since Claude Code v2.1.132 the total_input_tokens /
-	// total_output_tokens fields reflect the current context window, not
-	// cumulative session totals. tokens-input and context-length track the same
-	// quantity; context-length also falls back to total_input_tokens when
-	// current_usage is null (e.g. just after /compact), so it does not blank out.
-	"tokens-input": &tokenWidget{
-		extract: extractInputTokens, description: "Input tokens currently in context (includes cache reads/writes)",
-		defaultPrefix: "In: ",
-	},
+	// Token counts of the most recent API response. Its input side is
+	// context-length, below.
 	"tokens-output": &tokenWidget{
 		extract: extractOutputTokens, description: "Output tokens from the most recent API response",
 		defaultPrefix: "Out: ",
@@ -271,12 +249,8 @@ var registry = map[string]Widget{
 	},
 
 	"current-usage-input": &tokenWidget{
-		extract: extractCurrentInputTokens, description: "Current round input token count",
+		extract: extractCurrentInputTokens, description: "Input tokens of the last request that missed the cache",
 		defaultPrefix: "CurIn: ",
-	},
-	"current-usage-output": &tokenWidget{
-		extract: extractCurrentOutputTokens, description: "Current round output token count",
-		defaultPrefix: "CurOut: ",
 	},
 	"cache-creation": &tokenWidget{
 		extract: extractCacheCreationTokens, description: "Cache creation input token count",
@@ -286,17 +260,15 @@ var registry = map[string]Widget{
 	// Context window
 	"context-length": &ContextLengthWidget{},
 	"context-percentage": &percentageWidget{
-		extract: status.ContextPercentage, description: "Context usage as percentage of max window",
+		extract: usedPercentage, description: "Context usage as % of the auto-compact window",
 		defaultPrefix: "Ctx: ",
 	},
-	"context-percentage-usable": &ContextPercentageUsableWidget{},
 	"remaining-percentage": &percentageWidget{
-		extract: status.RemainingPercentage, description: "Remaining context window percentage",
+		extract: remainingPercentage, description: "Context left in the auto-compact window, in %",
 		defaultPrefix: "Rem: ",
 	},
 	"cache-hit-rate": &percentageWidget{
-		extract:       status.CacheHitRate,
-		description:   "Session prompt cache hit ratio (falls back to the last request's cache reads)",
+		extract: cacheHitRate, description: "Session prompt cache hit ratio",
 		defaultPrefix: "Cache: ", defaultColor: "cyan",
 	},
 	"prompt-cache": &PromptCacheWidget{},
@@ -320,11 +292,11 @@ var registry = map[string]Widget{
 	// Rate limits
 	"rate-limits": &RateLimitsWidget{},
 	"rate-limit-5h": &RateLimitWidget{
-		extract: fiveHourWindow, description: "5-hour rate-limit usage",
+		extract: fiveHourWindow, length: fiveHourLength, description: "5-hour rate-limit usage",
 		defaultPrefix: "5h limit: ",
 	},
 	"rate-limit-7d": &RateLimitWidget{
-		extract: sevenDayWindow, description: "7-day rate-limit usage",
+		extract: sevenDayWindow, length: sevenDayLength, description: "7-day rate-limit usage",
 		defaultPrefix: "7d limit: ",
 	},
 	"spend-limit": &SpendLimitWidget{},

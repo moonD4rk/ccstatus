@@ -159,10 +159,3 @@ func TestSparkline(t *testing.T) {
 		})
 	}
 }
-
-func TestCompactTokens(t *testing.T) {
-	assert.Equal(t, "32k", compactTokens(32_000))
-	assert.Equal(t, "1.5k", compactTokens(1500))
-	assert.Equal(t, "900", compactTokens(900))
-	assert.Equal(t, "2.0M", compactTokens(2_000_000))
-}

@@ -25,15 +25,6 @@ func TestParse(t *testing.T) {
 			},
 		},
 		{
-			name:  "model as string",
-			input: `{"model":"claude-opus-4-6"}`,
-			check: func(t *testing.T, s *Session) {
-				t.Helper()
-				assert.Equal(t, "claude-opus-4-6", s.Model.ID)
-				assert.Equal(t, "Opus", s.Model.DisplayName)
-			},
-		},
-		{
 			name:  "full official schema",
 			input: `{"cwd":"/test","session_id":"abc123","version":"1.0.80","model":{"id":"claude-opus-4-6","display_name":"Opus"},"workspace":{"current_dir":"/test","project_dir":"/project"},"cost":{"total_cost_usd":0.01234,"total_duration_ms":45000},"context_window":{"total_input_tokens":15234,"total_output_tokens":4521,"context_window_size":200000,"used_percentage":8,"remaining_percentage":92,"current_usage":{"input_tokens":8500,"output_tokens":1200,"cache_creation_input_tokens":5000,"cache_read_input_tokens":2000}},"exceeds_200k_tokens":false,"vim":{"mode":"NORMAL"},"agent":{"name":"security-reviewer"}}`,
 			check: func(t *testing.T, s *Session) {
@@ -205,33 +196,4 @@ func TestThinkingEnabledRoundTrips(t *testing.T) {
 	data, err := json.Marshal(&Session{Thinking: &ThinkingInfo{Enabled: false}})
 	require.NoError(t, err)
 	assert.Contains(t, string(data), `"enabled":false`)
-}
-
-func TestModelField_MarshalJSON(t *testing.T) {
-	m := ModelField{ID: "claude-sonnet-4-5", DisplayName: "Sonnet"}
-	data, err := json.Marshal(&m)
-	require.NoError(t, err)
-
-	var result map[string]string
-	require.NoError(t, json.Unmarshal(data, &result))
-	assert.Equal(t, "claude-sonnet-4-5", result["id"])
-	assert.Equal(t, "Sonnet", result["display_name"])
-}
-
-func TestInferDisplayName(t *testing.T) {
-	tests := []struct {
-		id   string
-		want string
-	}{
-		{"claude-opus-4-6", "Opus"},
-		{"claude-sonnet-4-5", "Sonnet"},
-		{"claude-haiku-4-5", "Haiku"},
-		{"unknown-model", "unknown-model"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.id, func(t *testing.T) {
-			assert.Equal(t, tt.want, inferDisplayName(tt.id))
-		})
-	}
 }

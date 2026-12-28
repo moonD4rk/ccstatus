@@ -1,13 +1,6 @@
 // Package status defines the JSON input schema from Claude Code.
 package status
 
-import (
-	"encoding/json"
-	"slices"
-	"strconv"
-	"strings"
-)
-
 // Session represents the JSON payload piped from Claude Code.
 // All fields are optional and may be absent or null.
 type Session struct {
@@ -16,7 +9,7 @@ type Session struct {
 	SessionName    string         `json:"session_name,omitempty"`
 	PromptID       string         `json:"prompt_id,omitempty"`
 	TranscriptPath string         `json:"transcript_path,omitempty"`
-	Model          ModelField     `json:"model,omitempty"`
+	Model          Model          `json:"model,omitzero"`
 	Workspace      *Workspace     `json:"workspace,omitempty"`
 	Version        string         `json:"version,omitempty"`
 	OutputStyle    *OutputStyle   `json:"output_style,omitempty"`
@@ -48,29 +41,6 @@ func Parse(data []byte) (session *Session, dropped []string, err error) {
 	return &s, dropped, nil
 }
 
-// VersionAtLeast reports whether the Claude Code version that sent the payload
-// is at least major.minor.patch. An absent or unparsable version reports false.
-func (s *Session) VersionAtLeast(major, minor, patch int) bool {
-	if s == nil {
-		return false
-	}
-	parts := strings.SplitN(s.Version, ".", 3)
-	if len(parts) != 3 {
-		return false
-	}
-	got := make([]int, len(parts))
-	for i, p := range parts {
-		// Tolerate pre-release suffixes such as "2.1.302-beta".
-		digits := p[:len(p)-len(strings.TrimLeft(p, "0123456789"))]
-		n, err := strconv.Atoi(digits)
-		if err != nil {
-			return false
-		}
-		got[i] = n
-	}
-	return slices.Compare(got, []int{major, minor, patch}) >= 0
-}
-
 // WorkingDir returns the directory git and path widgets should operate in,
 // mirroring the upstream resolution order: workspace.current_dir, then cwd,
 // then workspace.project_dir. Empty when none are set, so callers fall back to
@@ -91,58 +61,10 @@ func (s *Session) WorkingDir() string {
 	return ""
 }
 
-// ModelField handles the model field being either a string or an object.
-// Official API always sends an object {id, display_name}, but older versions
-// may send a plain string.
-type ModelField struct {
-	ID          string
-	DisplayName string
-}
-
-// UnmarshalJSON handles model being either a string or an object.
-func (m *ModelField) UnmarshalJSON(data []byte) error {
-	var s string
-	if json.Unmarshal(data, &s) == nil {
-		m.ID = s
-		m.DisplayName = inferDisplayName(s)
-		return nil
-	}
-	var obj struct {
-		ID          string `json:"id"`
-		DisplayName string `json:"display_name"`
-	}
-	if err := json.Unmarshal(data, &obj); err != nil {
-		return err
-	}
-	m.ID = obj.ID
-	m.DisplayName = obj.DisplayName
-	return nil
-}
-
-// MarshalJSON serializes the ModelField as an object.
-func (m *ModelField) MarshalJSON() ([]byte, error) {
-	obj := struct {
-		ID          string `json:"id"`
-		DisplayName string `json:"display_name"`
-	}{
-		ID:          m.ID,
-		DisplayName: m.DisplayName,
-	}
-	return json.Marshal(obj)
-}
-
-func inferDisplayName(id string) string {
-	lower := strings.ToLower(id)
-	switch {
-	case strings.Contains(lower, "opus"):
-		return "Opus"
-	case strings.Contains(lower, "sonnet"):
-		return "Sonnet"
-	case strings.Contains(lower, "haiku"):
-		return "Haiku"
-	default:
-		return id
-	}
+// Model identifies the model of the session.
+type Model struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
 }
 
 // Workspace holds directory information for the Claude Code session.
@@ -201,8 +123,10 @@ type CostInfo struct {
 	TotalLinesRemoved  *int     `json:"total_lines_removed,omitempty"`
 }
 
-// ContextWindow holds context window usage data provided directly by Claude Code.
-// This eliminates the need to parse JSONL transcripts for most token-related widgets.
+// ContextWindow describes the live context window from the most recent API
+// response. TotalInputTokens is the sum of the three input counts in
+// CurrentUsage. The percentages count against the auto-compact window (Claude
+// Code v2.1.336+), which is often smaller than ContextWindowSize.
 type ContextWindow struct {
 	TotalInputTokens    *int          `json:"total_input_tokens,omitempty"`
 	TotalOutputTokens   *int          `json:"total_output_tokens,omitempty"`
@@ -213,8 +137,6 @@ type ContextWindow struct {
 }
 
 // CurrentUsage holds token counts from the most recent API call.
-// used_percentage is calculated from input tokens only:
-// input_tokens + cache_creation_input_tokens + cache_read_input_tokens.
 type CurrentUsage struct {
 	InputTokens              int `json:"input_tokens"`
 	OutputTokens             int `json:"output_tokens"`
@@ -256,7 +178,7 @@ type ThinkingInfo struct {
 }
 
 // RateLimits holds Claude.ai subscription rate-limit windows and the Claude apps
-// gateway spend limit. Present for Pro/Max subscribers or behind a gateway with a
+// gateway spend limit. Present for claude.ai subscribers or behind a gateway with a
 // spend limit, after the first API response; each window may be absent.
 type RateLimits struct {
 	FiveHour   *RateLimitWindow `json:"five_hour,omitempty"`
