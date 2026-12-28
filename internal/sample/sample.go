@@ -35,9 +35,6 @@ func (Git) Changes() int { return 3 }
 // Diff returns the sample uncommitted line counts.
 func (Git) Diff() git.DiffStat { return git.DiffStat{Added: 42, Removed: 7} }
 
-// Worktree returns the worktree the docs payload names.
-func (Git) Worktree() string { return "my-feature" }
-
 // StatusLine returns the docs payload with its timestamps moved relative to now,
 // so countdowns render as they would in a live session.
 func StatusLine(now time.Time) []byte {

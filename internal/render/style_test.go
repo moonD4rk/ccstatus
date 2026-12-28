@@ -49,7 +49,7 @@ func TestRenderLineThresholds(t *testing.T) {
 
 	t.Run("non-numeric widgets ignore thresholds", func(t *testing.T) {
 		model := config.WidgetItem{Type: "model", Color: "cyan", Thresholds: item.Thresholds}
-		ctx := widget.RenderContext{Data: &status.Session{Model: status.ModelField{DisplayName: "Opus"}}}
+		ctx := widget.RenderContext{Data: &status.Session{Model: status.Model{DisplayName: "Opus"}}}
 		assert.Equal(t, color.Apply("Opus", "cyan", "", false, 2), RenderLine([]config.WidgetItem{model}, &settings, ctx))
 	})
 }
@@ -104,7 +104,7 @@ func TestTruncateWidget(t *testing.T) {
 func TestRenderLineMerge(t *testing.T) {
 	settings := config.Settings{ColorLevel: 0, DefaultPadding: " ", DefaultSeparator: "|"}
 	ctx := widget.RenderContext{Data: &status.Session{
-		Model:   status.ModelField{DisplayName: "Opus"},
+		Model:   status.Model{DisplayName: "Opus"},
 		Version: "2.1.302",
 	}}
 	tests := []struct {

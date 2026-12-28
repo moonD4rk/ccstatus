@@ -60,13 +60,10 @@ func formatElapsed(d time.Duration) string {
 	}
 }
 
-// compactTokens formats a token budget, dropping a ".0" for whole thousands
-// ("32k" rather than "32.0k").
+// compactTokens formats a round token count, such as a budget or a window size,
+// without the ".0": "32k" rather than "32.0k", and "1M".
 func compactTokens(n int) string {
-	if n >= 1000 && n < 1_000_000 && n%1000 == 0 {
-		return fmt.Sprintf("%dk", n/1000)
-	}
-	return status.FormatTokens(n)
+	return strings.Replace(status.FormatTokens(n), ".0", "", 1)
 }
 
 // formatPercentage renders pct as "45%", "45.0" in raw mode, or a block bar

@@ -177,7 +177,7 @@ func TestRestrictionsFollowTheRegistry(t *testing.T) {
 	assert.NotContains(t, model, "rawValue", "model has a raw mode")
 
 	limit := props("rate-limit-5h")
-	assert.Equal(t, object{"enum": []string{"percent", "bar", "reset", "full"}, "default": "percent"}, limit["display"])
+	assert.Equal(t, object{"enum": []string{"percent", "bar", "reset", "full", "forecast"}, "default": "percent"}, limit["display"])
 	assert.NotContains(t, limit, "barWidth")
 	assert.NotContains(t, limit, "thresholds")
 

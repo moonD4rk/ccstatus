@@ -58,7 +58,7 @@ func DefaultSettings() Settings {
 				{Type: "separator"},
 				{Type: "fast-mode"},
 				{Type: "separator"},
-				{Type: "context-percentage", Color: "brightBlack", Thresholds: usageThresholds("white")},
+				{Type: "context-percentage", Color: "brightBlack", Thresholds: usageThresholds("white", 50, 70, contextAlarm)},
 				{Type: "separator"},
 				{Type: "git-branch", Color: "magenta"},
 				{Type: "git-worktree", Color: "brightBlack"},
@@ -72,7 +72,7 @@ func DefaultSettings() Settings {
 				// current dir | rate limits (5h/7d) | session clock | session name  (plain separator, left-aligned)
 				{Type: "current-working-dir", Color: "blue", RawValue: true},
 				{Type: "separator"},
-				{Type: "rate-limits", Color: "white", Thresholds: usageThresholds("brightWhite")},
+				{Type: "rate-limits", Color: "white", Thresholds: usageThresholds("brightWhite", 30, 60, 90)},
 				{Type: "separator"},
 				{Type: "session-clock", Color: "white"},
 				{Type: "separator"},
@@ -88,7 +88,7 @@ func DefaultSettings() Settings {
 			{Type: "task-model"},
 			{Type: "task-effort", Prefix: new("· ")},
 			{Type: "task-tokens"},
-			{Type: "task-context", Color: "brightBlack", Thresholds: usageThresholds("white")},
+			{Type: "task-context", Color: "brightBlack", Thresholds: usageThresholds("white", 30, 60, 90)},
 			{Type: "task-sparkline"},
 			{Type: "separator"},
 			{Type: "task-label"},
@@ -96,13 +96,16 @@ func DefaultSettings() Settings {
 	}
 }
 
-// usageThresholds marks 30% with hint, a step brighter than the base color, then escalates
-// to yellow at 60% and red at 90%.
-func usageThresholds(hint string) []Threshold {
+// contextAlarm turns red before Claude Code compacts, which in a 200K window is at 83%.
+const contextAlarm = 80
+
+// usageThresholds escalates from hint, a step brighter than the base color, to
+// yellow and red.
+func usageThresholds(hint string, notice, warning, alarm float64) []Threshold {
 	return []Threshold{
-		{GTE: 30, Color: hint},
-		{GTE: 60, Color: "yellow"},
-		{GTE: 90, Color: "red"},
+		{GTE: notice, Color: hint},
+		{GTE: warning, Color: "yellow"},
+		{GTE: alarm, Color: "red"},
 	}
 }
 

@@ -12,8 +12,9 @@ import (
 
 const noLongerUsed = "no longer used: remove it"
 
-// Keys earlier versions read, with what to do about them, so validate explains
-// them rather than calling them unknown.
+// Keys earlier versions read, with what to do about them, and widget types they
+// had, with their replacement, so validate explains them rather than calling
+// them unknown.
 var (
 	removedSettings = map[string]string{
 		"version":          noLongerUsed,
@@ -23,6 +24,11 @@ var (
 	removedItemFields = map[string]string{
 		"id":       noLongerUsed,
 		"metadata": `replaced by "display" and "barWidth" on the item itself`,
+	}
+	removedWidgets = map[string]string{
+		"context-percentage-usable": "context-percentage",
+		"current-usage-output":      "tokens-output",
+		"tokens-input":              "context-length",
 	}
 )
 

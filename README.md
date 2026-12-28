@@ -11,10 +11,10 @@ A customizable status line formatter for [Claude Code](https://code.claude.com/)
 ## Features
 
 - Single static binary with no runtime dependencies beyond `git` for the git widgets
-- 61 configurable widgets (model, tokens, context, git, cost, rate limits, prompt cache, and more)
+- 58 configurable widgets (model, tokens, context, git, cost, rate limits, prompt cache, and more)
 - Custom subagent rows in Claude Code's agent panel (`subagentStatusLine`)
 - Multi-line status line with flex separator layout
-- Threshold colors (e.g. context % turning yellow, then red) and progress bars
+- Threshold colors (e.g. context % turning yellow, then red), progress bars, and rate-limit forecasts
 - The 16 ANSI colors, the 256-color palette and true color (`#rrggbb`)
 - A JSON Schema for `settings.json`, so editors complete and check it
 - Configurable via `~/.config/ccstatus/settings.json`
@@ -210,7 +210,7 @@ A lean 2-line layout. Widgets with nothing to show — `effort`, `fast-mode`, `g
 
 **Line 2:** `working directory | rate limits (5h/7d and the gateway spend limit, whichever are present) | session clock | session name` (the name is capped at 30 columns)
 
-Context % and the subagent `task-context` share one color scale: gray below 30%, white from 30%, yellow from 60% and red from 90%. Rate limits follow the same steps a shade brighter: white, then bright white from 30%.
+Context % is gray, then white from 50%, yellow from 70% and red from 80%. It counts against the auto-compact window rather than the model's full context window: Claude Code compacts the conversation shortly before 100%, at 92% of the default 400K tokens on a 1M model, and earlier in a smaller window. Rate limits are white, then bright white from 30%, yellow from 60% and red from 90%; the subagent `task-context` takes the same steps, a shade darker.
 
 ```
 Opus 4.7 (1M context) · max | Fast | Ctx: 36% | main feat-x | +12 -3 | $0.34
@@ -220,7 +220,7 @@ Sonnet | Ctx: 12% | main | +4 | $0.05
 ~/dev/myproj | Session: 30m
 ```
 
-To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limits` for the per-window `rate-limit-5h` (`display`: `bar`/`reset`/`full`), or add `prompt-cache` / `cache-hit-rate`. Fields you leave out of `settings.json` keep their defaults. (A row that does not fit the terminal is cut with `...`; see `margin` below.)
+To customize, edit the `lines` array in `settings.json` — e.g. give `rate-limits` `"display": "forecast"` to see where each window is heading (`7d: 19% → 36%`), swap it for the per-window `rate-limit-5h` (`display`: `bar`/`reset`/`full`/`forecast`), or add `prompt-cache`. Fields you leave out of `settings.json` keep their defaults. (A row that does not fit the terminal is cut with `...`; see `margin` below.)
 
 ### Settings Reference
 
@@ -242,9 +242,9 @@ To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limi
         "type": "context-percentage",
         "color": "brightBlack",
         "thresholds": [
-          { "gte": 30, "color": "white" },
-          { "gte": 60, "color": "yellow" },
-          { "gte": 90, "color": "red" }
+          { "gte": 50, "color": "white" },
+          { "gte": 70, "color": "yellow" },
+          { "gte": 80, "color": "red" }
         ]
       }
     ]
@@ -290,7 +290,11 @@ To customize, edit the `lines` array in `settings.json` — e.g. swap `rate-limi
 | `preserveColors` | bool | Keep the ANSI colors in `custom-command` output |
 | `thresholds` | array | Restyle a numeric widget by value: `[{ "gte": 70, "color": "yellow" }, { "gte": 90, "color": "red", "bold": true }]`. The highest `gte` reached wins; below the first, `color` applies. Each entry may set `color`, `backgroundColor`, `bold` |
 
-Thresholds work on widgets that render a number: the context and remaining percentages, `cache-hit-rate`, the rate-limit widgets (`rate-limits` uses the highest of its limits), `spend-limit`, `prompt-cache` (minutes until cold, or the hit percentage in `hit` mode), `session-cost`, `context-length`, the token counts, `block-timer` (the percentage of the window that has run), and `task-tokens` / `task-context` in `subagentLine`. `ccstatus validate` flags thresholds on any other widget.
+Thresholds work on widgets that render a number: the context and remaining percentages, `cache-hit-rate`, the rate-limit widgets (`rate-limits` uses the highest of its limits, and `display` `forecast` the forecast), `spend-limit`, `prompt-cache` (minutes until cold, or the hit percentage in `hit` mode), `session-cost`, `context-length`, the token counts, `block-timer` (the percentage of the window that has run), and `task-tokens` / `task-context` in `subagentLine`. `ccstatus validate` flags thresholds on any other widget.
+
+### Rate-Limit Forecast
+
+`"display": "forecast"` on `rate-limits`, `rate-limit-5h` or `rate-limit-7d` shows the usage now and what it comes to when the window resets if you go on at the same pace: `19% → 36%`. Over 100% means the limit runs out first. The forecast is a straight line through the window so far, taken from the payload alone. The first tenth of a window (30 minutes, or 17 hours) shows only the usage, since a few requests would swing it.
 
 ### Subagent Rows
 
@@ -344,6 +348,9 @@ From v0.6:
 | Before | Now |
 | --- | --- |
 | `"flexMode"`, `"compactThreshold"` | Removed: delete them. A row fills all but the 4 columns Claude Code needs, at any context %; `margin` leaves more |
+| `context-percentage-usable` | `context-percentage`, which counts against the auto-compact window since Claude Code v2.1.336 |
+| `tokens-input` | `context-length`, the same number |
+| `current-usage-output` | `tokens-output`, the same number |
 
 From v0.5 or earlier, also:
 
@@ -380,26 +387,23 @@ The names are your terminal theme's own 16 colors, at every `colorLevel`. Hex an
 | `output-style` | JSON | Output style name | white |
 | `git-branch` | Git | Current branch name, or the short commit hash on a detached HEAD | magenta |
 | `git-changes` | Git | Uncommitted changes count | yellow |
-| `git-worktree` | JSON/Git | Worktree name | magenta |
-| `tokens-input` | JSON | Input tokens in current context, incl. cache (~= `context-length` since CC v2.1.132) | white |
+| `git-worktree` | JSON | Worktree name | magenta |
 | `tokens-output` | JSON | Output tokens from the most recent API response | white |
-| `tokens-cached` | JSON | Cached tokens | white |
+| `tokens-cached` | JSON | Tokens the last request read from the prompt cache | white |
 | `tokens-total` | JSON | Tokens currently in the context window (in + out) | white |
-| `current-usage-input` | JSON | Current round input tokens | white |
-| `current-usage-output` | JSON | Current round output tokens | white |
-| `cache-creation` | JSON | Cache creation tokens | white |
-| `context-length` | JSON | Context usage in tokens | white |
-| `context-percentage` | JSON | Context usage % (`display`: `bar` for `▓▓▓░░░░░░░ 32%`) | white |
-| `context-percentage-usable` | JSON | Usable context % (heuristic: 80% of max, leaving auto-compact headroom; `bar` display) | white |
-| `remaining-percentage` | JSON | Remaining context % (`bar` display) | white |
-| `cache-hit-rate` | JSON | Session prompt cache hit ratio (`prompt_cache.hit_ratio`; older Claude Code: the last request's cache reads; `bar` display) | cyan |
-| `prompt-cache` | JSON | Prompt cache state, e.g. `warm 42m` / `cold` — green while warm, dim once cold (`display`: `status`/`ttl`/`hit`/`misses`/`full`, e.g. `warm 42m · 91% hit · 2 misses (tools_changed)`) | green |
+| `current-usage-input` | JSON | Input tokens of the last request that missed the cache | white |
+| `cache-creation` | JSON | Tokens the last request wrote to the prompt cache | white |
+| `context-length` | JSON | Tokens in the context window, cache reads and writes included (`display`: `window` adds the model's window size, `46.4k/1M`) | white |
+| `context-percentage` | JSON | Context usage as % of the auto-compact window (`display`: `bar` for `▓▓▓░░░░░░░ 32%`) | white |
+| `remaining-percentage` | JSON | Context left in the auto-compact window, in % (`bar` display) | white |
+| `cache-hit-rate` | JSON | Session prompt cache hit ratio (`bar` display) | cyan |
+| `prompt-cache` | JSON | Prompt cache state: `warm 42m`, or `cold · 46.4k to recache`, the tokens the next message has to cache again — green while warm, dim once cold (`display`: `status`/`ttl`/`hit`/`misses`/`full`, e.g. `warm 42m · 91% hit · 2 misses (tools_changed)`) | green |
 | `api-duration` | JSON | Total API response time this session | white |
 | `block-timer` | JSON | Time into the 5-hour rate-limit window, e.g. `2h47m/5h`; hidden without rate-limit data (`display`: `time`/`bar`/`percent`) | white |
-| `rate-limits` | JSON | Combined limits, e.g. `5h: 3% / 7d: 12%` or `spend: $314.12/$500.00` behind a Claude apps gateway (each shown only when present) | yellow |
+| `rate-limits` | JSON | Combined limits, e.g. `5h: 3% / 7d: 12%` or `spend: $314.12/$500.00` behind a Claude apps gateway (each shown only when present; `display`: `percent`/`forecast`) | yellow |
 | `spend-limit` | JSON | Claude apps gateway spend limit, e.g. `$314.12 / $500.00` (`63%` until the dollar amounts arrive; `display`: `amount`/`percent`/`bar`/`reset`/`full`) | yellow |
-| `rate-limit-5h` | JSON | 5-hour rate-limit usage (`display`: `percent`/`bar`/`reset`/`full`) | yellow |
-| `rate-limit-7d` | JSON | 7-day rate-limit usage (`display`: `percent`/`bar`/`reset`/`full`) | yellow |
+| `rate-limit-5h` | JSON | 5-hour rate-limit usage (`display`: `percent`/`bar`/`reset`/`full`/`forecast`) | yellow |
+| `rate-limit-7d` | JSON | 7-day rate-limit usage (same `display` values) | yellow |
 | `current-working-dir` | JSON | Current directory name (raw: the full path, `~`-shortened) | blue |
 | `project-dir` | JSON | Project root directory name (raw: the full path) | blue |
 | `transcript-path` | JSON | Transcript file name (raw: the full path) | white |

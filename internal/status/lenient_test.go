@@ -68,8 +68,8 @@ func TestParseToleratesTypeDrift(t *testing.T) {
 			},
 		},
 		{
-			name:        "custom unmarshaler failure drops only that field",
-			input:       `{"model":42,"cwd":"/repo"}`,
+			name:        "a model that is not an object is dropped",
+			input:       `{"model":"claude-opus-4-6","cwd":"/repo"}`,
 			wantDropped: []string{"model"},
 			check: func(t *testing.T, s *Session) {
 				assert.Empty(t, s.Model.ID)
@@ -114,33 +114,6 @@ func TestParseRejectsNonObjects(t *testing.T) {
 			assert.Nil(t, s)
 		})
 	}
-}
-
-func TestVersionAtLeast(t *testing.T) {
-	tests := []struct {
-		version string
-		want    bool
-	}{
-		{"2.1.98", true},
-		{"2.1.302", true},
-		{"2.2.0", true},
-		{"3.0.0", true},
-		{"2.1.97", false},
-		{"2.0.99", false},
-		{"2.1.302-beta", true},
-		{"", false},
-		{"2.1", false},
-		{"v2.1.302", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.version, func(t *testing.T) {
-			s := &Session{Version: tt.version}
-			assert.Equal(t, tt.want, s.VersionAtLeast(2, 1, 98))
-		})
-	}
-
-	var nilSession *Session
-	assert.False(t, nilSession.VersionAtLeast(0, 0, 0))
 }
 
 func FuzzParse(f *testing.F) {

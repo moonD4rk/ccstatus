@@ -46,13 +46,6 @@ func (w *tokenWidget) DefaultColor() string  { return defaultDimColor }
 func (w *tokenWidget) Description() string   { return w.description }
 func (w *tokenWidget) DefaultPrefix() string { return w.defaultPrefix }
 
-func extractInputTokens(data *status.Session) (int, bool) {
-	if data.ContextWindow == nil || data.ContextWindow.TotalInputTokens == nil {
-		return 0, false
-	}
-	return *data.ContextWindow.TotalInputTokens, true
-}
-
 func extractOutputTokens(data *status.Session) (int, bool) {
 	if data.ContextWindow == nil || data.ContextWindow.TotalOutputTokens == nil {
 		return 0, false
@@ -72,13 +65,6 @@ func extractCurrentInputTokens(data *status.Session) (int, bool) {
 		return 0, false
 	}
 	return data.ContextWindow.CurrentUsage.InputTokens, true
-}
-
-func extractCurrentOutputTokens(data *status.Session) (int, bool) {
-	if data.ContextWindow == nil || data.ContextWindow.CurrentUsage == nil {
-		return 0, false
-	}
-	return data.ContextWindow.CurrentUsage.OutputTokens, true
 }
 
 func extractCacheCreationTokens(data *status.Session) (int, bool) {

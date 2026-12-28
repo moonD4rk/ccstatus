@@ -11,7 +11,8 @@ import (
 
 // PromptCacheWidget displays the main conversation's prompt cache state.
 // Display modes:
-//   - "status" (default): "warm 42m" (time until the cache goes cold) or "cold"
+//   - "status" (default): "warm 42m" (time until the cache goes cold), or
+//     "cold · 46.4k to recache" (what the next message writes to it again)
 //   - "ttl": just the countdown, or "cold"
 //   - "hit": session hit ratio, e.g. "91%"
 //   - "misses": e.g. "2 misses (tools_changed)"
@@ -109,6 +110,8 @@ func cacheTimeLeft(pc *status.PromptCache, now time.Time) (time.Duration, bool) 
 func cacheStatus(pc *status.PromptCache, now time.Time) string {
 	left, warm := cacheTimeLeft(pc, now)
 	switch {
+	case !warm && pc.RecacheTokensIfCold != nil && *pc.RecacheTokensIfCold > 0:
+		return "cold · " + status.FormatTokens(*pc.RecacheTokensIfCold) + " to recache"
 	case !warm:
 		return "cold"
 	case left > 0:
@@ -165,7 +168,7 @@ func (w *PromptCacheWidget) DefaultColor() string { return defaultGreenColor }
 
 // Description returns what this widget shows.
 func (w *PromptCacheWidget) Description() string {
-	return "Prompt cache warm/cold with time left, hit ratio, or misses"
+	return "Prompt cache: time left while warm, tokens to recache once cold, hit ratio, or misses"
 }
 
 // SupportsRawValue returns true; raw mode drops the % in "hit" mode.

@@ -29,6 +29,7 @@ func TestPromptCacheWidget(t *testing.T) {
 		LastMissCause:   &status.MissCause{Causes: []string{"tools_changed"}},
 	}
 	cold := &status.PromptCache{Warm: boolPtr(false), CachingObserved: boolPtr(true), Misses: intPtr(0)}
+	costly := &status.PromptCache{Warm: boolPtr(false), HitRatio: floatPtr(0.5), RecacheTokensIfCold: intPtr(46_440)}
 	expired := &status.PromptCache{Warm: boolPtr(true), ExpiresAt: int64Ptr(time.Now().Add(-time.Minute).Unix())}
 	ctxFor := func(pc *status.PromptCache) RenderContext {
 		return RenderContext{Data: &status.Session{PromptCache: pc}}
@@ -42,10 +43,12 @@ func TestPromptCacheWidget(t *testing.T) {
 	}{
 		{"status warm", warm, config.WidgetItem{}, "warm 42m"},
 		{"status cold", cold, config.WidgetItem{}, "cold"},
+		{"status cold with the tokens to recache", costly, config.WidgetItem{}, "cold · 46.4k to recache"},
+		{"status warm leaves the tokens out", &status.PromptCache{Warm: boolPtr(true), RecacheTokensIfCold: intPtr(46_440)}, config.WidgetItem{}, "warm"},
 		{"expired countdown reads cold", expired, config.WidgetItem{}, "cold"},
 		{"warm without expiry", &status.PromptCache{Warm: boolPtr(true)}, config.WidgetItem{}, "warm"},
 		{"ttl", warm, displayItem("ttl"), "42m"},
-		{"ttl cold", cold, displayItem("ttl"), "cold"},
+		{"ttl cold", costly, displayItem("ttl"), "cold"},
 		{"hit", warm, displayItem("hit"), "91%"},
 		{"hit raw", warm, config.WidgetItem{RawValue: true, Display: "hit"}, "91.0"},
 		{"hit absent", cold, displayItem("hit"), ""},
@@ -54,6 +57,7 @@ func TestPromptCacheWidget(t *testing.T) {
 		{"one miss", &status.PromptCache{Misses: intPtr(1)}, displayItem("misses"), "1 miss"},
 		{"full", warm, displayItem("full"), "warm 42m · 91% hit · 2 misses (tools_changed)"},
 		{"full without misses", cold, displayItem("full"), "cold"},
+		{"full cold", costly, displayItem("full"), "cold · 46.4k to recache · 50% hit"},
 		{"caching never observed hides it", &status.PromptCache{CachingObserved: boolPtr(false), Warm: boolPtr(false)}, config.WidgetItem{}, ""},
 		{"absent", nil, config.WidgetItem{}, ""},
 	}
@@ -193,11 +197,6 @@ func TestPercentageBars(t *testing.T) {
 	bar := config.WidgetItem{Display: "bar"}
 	assert.Equal(t, "▓▓▓░░░░░░░ 32%", Get("context-percentage").Render(&bar, ctx, &settings))
 	assert.Equal(t, "▓▓▓▓▓▓▓░░░ 68%", Get("remaining-percentage").Render(&bar, ctx, &settings))
-
-	usable := RenderContext{Data: &status.Session{ContextWindow: &status.ContextWindow{
-		ContextWindowSize: intPtr(200_000), TotalInputTokens: intPtr(80_000),
-	}}}
-	assert.Equal(t, "▓▓▓▓▓░░░░░ 50%", Get("context-percentage-usable").Render(&bar, usable, &settings))
 }
 
 func TestFormatDurationDays(t *testing.T) {
@@ -216,6 +215,13 @@ func TestFormatDurationDays(t *testing.T) {
 	}
 }
 
+func TestCompactTokens(t *testing.T) {
+	assert.Equal(t, "32k", compactTokens(32_000))
+	assert.Equal(t, "1.5k", compactTokens(1500))
+	assert.Equal(t, "900", compactTokens(900))
+	assert.Equal(t, "2M", compactTokens(2_000_000))
+}
+
 func TestNumericWidgetsExposeValues(t *testing.T) {
 	ctx := RenderContext{Data: &status.Session{
 		Cost: &status.CostInfo{TotalCostUSD: floatPtr(1.25)},
@@ -231,8 +237,6 @@ func TestNumericWidgetsExposeValues(t *testing.T) {
 		{"context-percentage", 32},
 		{"session-cost", 1.25},
 		{"context-length", 64_000},
-		{"tokens-input", 64_000},
-		{"context-percentage-usable", 40},
 		{"rate-limit-5h", 100},
 	}
 	for _, tt := range tests {

@@ -58,7 +58,7 @@ linters:
       # Color names, widget type strings, and widget display modes are
       # self-explanatory identifiers — a constant would add no meaning.
       ignore-string-values:
-        - '^(black|red|green|yellow|blue|magenta|cyan|white|brightBlack|brightRed|brightGreen|brightYellow|brightBlue|brightMagenta|brightCyan|brightWhite|separator|flex-separator|bar|reset|full|percent|percentage|progress|time|status|ttl|hit|misses|amount|count|list)$'
+        - '^(black|red|green|yellow|blue|magenta|cyan|white|brightBlack|brightRed|brightGreen|brightYellow|brightBlue|brightMagenta|brightCyan|brightWhite|separator|flex-separator|bar|reset|full|percent|percentage|progress|time|status|ttl|hit|misses|amount|count|list|tokens|window|forecast)$'
     gocritic:
       enabled-tags:
         - diagnostic

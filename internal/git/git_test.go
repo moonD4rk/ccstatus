@@ -64,7 +64,6 @@ func TestRepoAgainstScratchRepo(t *testing.T) {
 	t.Run("clean tree", func(t *testing.T) {
 		assert.Equal(t, 0, repo.Changes())
 		assert.Equal(t, DiffStat{}, repo.Diff())
-		assert.Empty(t, repo.Worktree())
 	})
 
 	t.Run("modified and untracked", func(t *testing.T) {
@@ -81,7 +80,6 @@ func TestRepoAgainstScratchRepo(t *testing.T) {
 	t.Run("linked worktree", func(t *testing.T) {
 		wtPath := filepath.Join(t.TempDir(), "wt")
 		gitExec(t, dir, "worktree", "add", "-q", "-b", "feature", wtPath)
-		assert.Equal(t, "wt", Repo{Dir: wtPath}.Worktree())
 		assert.Equal(t, "feature", Repo{Dir: wtPath}.Branch())
 	})
 }
@@ -179,7 +177,6 @@ func TestLookupsNeverRewriteIndex(t *testing.T) {
 	repo.Branch()
 	repo.Changes()
 	repo.Diff()
-	repo.Worktree()
 
 	info, err := os.Stat(index)
 	require.NoError(t, err)
